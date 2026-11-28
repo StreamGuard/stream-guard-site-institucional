@@ -20,7 +20,6 @@ const filtros = [
     { valor: "resolvido", texto: "Só resolvidos" }
 ];
 
-// Textos que mudam conforme o período escolhido
 const TEXTO_PERIODO = {
     "24h": {
         titulo: "nas últimas 24 h",
@@ -88,7 +87,6 @@ function numeroBR(numero) {
     return numero.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 }
 
-// Mostra "▼ 2 vs. ontem" (verde se diminuiu, laranja se aumentou)
 function notaVariacao(diferenca, unidade, comparado) {
     if (diferenca === 0) {
         return { texto: "= igual a " + comparado, classe: "nota-neutro" };
@@ -102,37 +100,85 @@ function notaVariacao(diferenca, unidade, comparado) {
     };
 }
 
-async function carregarDashboard() {
+let pedidoAtual = 0;
+
+function executar(nome, funcao) {
+    try {
+        funcao();
+    } catch (erro) {
+        console.error("Erro ao desenhar '" + nome + "':", erro);
+    }
+}
+
+function mostrarErro(mensagem) {
+    document.getElementById("resumo").innerHTML = `
+        <div class="estado-erro" role="alert">
+            <strong>Não foi possível carregar o dashboard do Jira.</strong>
+            <span>${esc(mensagem)}</span>
+            <button class="btn-filtro" data-tentar>Tentar de novo</button>
+        </div>
+    `;
+
+    ["grafico", "chamados", "servidores", "historico"].forEach((id) => {
+        document.getElementById(id).innerHTML = `<p class="vazio">Sem dados por enquanto.</p>`;
+    });
+
+    document.getElementById("insight").hidden = true;
+    document.getElementById("btnMais").hidden = true;
+}
+
+async function carregarDashboard(silencioso) {
+    const pedido = ++pedidoAtual;
+    const principal = document.querySelector(".principal");
     const parametros = new URLSearchParams({ periodo: periodoAtual });
     const empresa = obterEmpresaDoUsuario();
 
     if (empresa) parametros.set("empresa", empresa);
     if (servidorAtual) parametros.set("servidor", servidorAtual);
 
+    if (!silencioso) principal.classList.add("carregando");
+
     try {
         const resposta = await fetch("/alerta/dashboard?" + parametros.toString());
         const dados = await resposta.json();
 
+        // Se o usuário trocou o filtro enquanto esperava, ignora a resposta velha
+        if (pedido !== pedidoAtual) return;
+
         if (!resposta.ok) {
-            throw new Error(dados.mensagem || "Erro ao montar o dashboard.");
+            throw new Error(
+                [dados.mensagem, dados.erro].filter(Boolean).join(" ") || "Erro ao montar o dashboard."
+            );
         }
 
         dashboard = dados;
 
-        desenharSeletorServidor();
-        desenharResumo();
-        desenharInsight();
-        desenharGrafico();
-        desenharChamados();
-        desenharServidores();
-        desenharHistorico();
-        atualizarSino();
+        executar("seletor de servidor", desenharSeletorServidor);
+        executar("indicadores", desenharResumo);
+        executar("insight", desenharInsight);
+        executar("gráfico", desenharGrafico);
+        executar("chamados", desenharChamados);
+        executar("servidores", desenharServidores);
+        executar("histórico", desenharHistorico);
+        executar("sino", atualizarSino);
+
+        document.getElementById("atualizadoEm").textContent =
+            "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
     } catch (erro) {
+        if (pedido !== pedidoAtual) return;
+
         console.error("Erro ao carregar o dashboard:", erro);
 
-        document.getElementById("resumo").innerHTML =
-            `<p class="vazio">Não foi possível carregar o dashboard do Jira.</p>`;
+        if (!silencioso || !dashboard) {
+            mostrarErro(
+                erro.message === "Failed to fetch"
+                    ? "Sem resposta do servidor. Confira se o back-end está rodando."
+                    : erro.message
+            );
+        }
+    } finally {
+        if (pedido === pedidoAtual) principal.classList.remove("carregando");
     }
 }
 
@@ -143,7 +189,7 @@ function desenharResumo() {
     // 1) Em aberto
     const notaAbertos = d.variacaoAbertos === 0 && d.abertos === 0
         ? { texto: "Nenhum chamado aberto", classe: "nota-bom" }
-        : notaVariacao(d.variacaoAbertos, "", "ontem");
+        : notaVariacao(d.variacaoAbertos, "", "início do dia");
 
     // 3) Tempo médio
     let notaTempo = { texto: "Sem chamados resolvidos", classe: "nota-neutro" };
@@ -239,7 +285,6 @@ function desenharInsight() {
     caixa.hidden = false;
 }
 
-// Escolhe de quanto em quanto o eixo vertical sobe (0, 2, 4, 6, 8...)
 function escalaEixo(maximo) {
     const passos = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
     const passo = passos.find((p) => maximo / p <= 4) || 1000;
@@ -251,19 +296,53 @@ function desenharGrafico() {
     const textos = TEXTO_PERIODO[periodoAtual];
     const baldes = dashboard.baldes;
     const caixa = document.getElementById("grafico");
+    const porHora = periodoAtual === "24h";
+    const dois = (numero) => String(numero).padStart(2, "0");
 
     document.getElementById("tituloGrafico").textContent = textos.tituloGrafico;
     document.getElementById("subGrafico").textContent = textos.subGrafico;
 
     if (dashboard.criados === 0) {
-        caixa.innerHTML = `<p class="vazio">Nenhum alerta neste período.</p>`;
+        const onde = dashboard.projeto ? ` no projeto ${esc(dashboard.projeto)} do Jira` : "";
+
+        caixa.innerHTML = `<p class="vazio">Nenhum alerta neste período${onde}.</p>`;
         return;
     }
 
-    const maximo = Math.max(...baldes.map((b) => b.alerta + b.critico));
+    const totais = baldes.map((b) => b.alerta + b.critico);
+    const maximo = Math.max(1, ...totais);
     const escala = escalaEixo(maximo);
-    const porHora = periodoAtual === "24h";
     const intervaloRotulo = baldes.length > 12 ? 5 : 1;
+
+    const rotulo = (balde) => {
+        const data = new Date(balde.inicio);
+
+        if (porHora) return dois(data.getHours()) + "h";
+
+        const dia = `${dois(data.getDate())}/${dois(data.getMonth() + 1)}`;
+        const semana = data.toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "");
+
+        return periodoAtual === "7d" ? `${semana} ${dia}` : dia;
+    };
+
+    const faixa = (balde) => {
+        const data = new Date(balde.inicio);
+
+        if (!porHora) {
+            return data.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
+        }
+
+        const fim = new Date(data.getTime() + 2 * 60 * 60 * 1000);
+
+        return `${dois(data.getHours())}:${dois(data.getMinutes())} às ${dois(fim.getHours())}:${dois(fim.getMinutes())}`;
+    };
+
+    // Destaca o pico no subtítulo
+    const indicePico = totais.indexOf(maximo);
+
+    document.getElementById("subGrafico").textContent =
+        `${textos.subGrafico} · pico: ${maximo} em ${rotulo(baldes[indicePico])}` +
+        (dashboard.truncado ? " · mostrando só os mais recentes (limite de leitura do Jira)" : "");
 
     const marcas = [];
 
@@ -271,16 +350,8 @@ function desenharGrafico() {
         marcas.push(valor);
     }
 
-    const rotulo = (balde) => {
-        const data = new Date(balde.inicio);
-
-        return porHora
-            ? String(data.getHours()).padStart(2, "0") + "h"
-            : data.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
-    };
-
     caixa.innerHTML = `
-        <div class="grafico">
+        <div class="grafico" role="img" aria-label="Gráfico de barras: ${dashboard.criados} alertas ${textos.titulo}">
 
             <div class="eixo-y">
                 ${marcas.map((valor) => `<span style="bottom: ${valor / escala.topo * 100}%">${valor}</span>`).join("")}
@@ -296,7 +367,7 @@ function desenharGrafico() {
 
                         return `
                             <div class="col-barra"
-                                title="${rotulo(balde)}: ${balde.critico} crítico(s), ${balde.alerta} atenção">
+                                title="${faixa(balde)}: ${total} alerta(s) — ${balde.critico} crítico(s), ${balde.alerta} atenção">
                                 ${total === 0 ? "" : `
                                     <span class="valor-barra" style="bottom: ${altura}%">${total}</span>
                                     <div class="pilha" style="height: ${altura}%">
@@ -311,7 +382,13 @@ function desenharGrafico() {
             </div>
 
             <div class="eixo-x">
-                ${baldes.map((balde, indice) => `<span>${indice % intervaloRotulo === 0 ? rotulo(balde) : ""}</span>`).join("")}
+                ${baldes.map((balde, indice) => {
+                    const ultima = indice === baldes.length - 1;
+                    // Conta a partir da última barra, assim "hoje / agora" sempre tem rótulo
+                    const mostrar = (baldes.length - 1 - indice) % intervaloRotulo === 0;
+
+                    return `<span class="${ultima ? "atual" : ""}">${mostrar ? rotulo(balde) : ""}</span>`;
+                }).join("")}
             </div>
 
         </div>
@@ -600,7 +677,6 @@ function abrirVerAlerta(chave, origem) {
     });
 }
 
-// Pede confirmação e então resolve o chamado (botão "Resolver" da tabela)
 function resolverAlerta(chave, origem) {
     if (!SG.pode("editar")) return;
 
@@ -647,7 +723,6 @@ async function reconhecer(chave) {
     }
 }
 
-// Troca de período
 document.getElementById("filtroPeriodo").addEventListener("click", (evento) => {
     const botao = evento.target.closest("[data-periodo]");
 
@@ -671,25 +746,20 @@ document.getElementById("filtroServidor").addEventListener("change", (evento) =>
     carregarDashboard();
 });
 
-// Filtro do histórico (todos / críticos / alertas / resolvidos)
-document.getElementById("btnFiltro").addEventListener("click", (evento) => {
-    filtroAtual = (filtroAtual + 1) % filtros.length;
+document.getElementById("filtroHistorico").addEventListener("change", (evento) => {
+    filtroAtual = Math.max(0, filtros.findIndex((filtro) => filtro.valor === evento.target.value));
     limiteHistorico = 6;
-
-    evento.currentTarget.textContent = filtros[filtroAtual].texto;
 
     desenharHistorico();
 });
 
 // Mostrar mais / menos
 document.getElementById("btnMais").addEventListener("click", () => {
-    // Cada clique mostra +20; quando já mostrou tudo, volta para 6
     limiteHistorico = limiteHistorico >= historicoFiltrado().length ? 6 : limiteHistorico + 20;
 
     desenharHistorico();
 });
 
-// Clique na chave do chamado
 document.getElementById("historico").addEventListener("click", (evento) => {
     const botaoResolver = evento.target.closest("[data-resolver]");
 
@@ -705,8 +775,14 @@ document.getElementById("historico").addEventListener("click", (evento) => {
     }
 });
 
-// Início
-
 document.getElementById("resumo").innerHTML = `<p class="vazio">Carregando...</p>`;
+
+document.addEventListener("click", (evento) => {
+    if (evento.target.closest("[data-tentar]")) carregarDashboard();
+});
+
+setInterval(() => {
+    if (!document.hidden) carregarDashboard(true);
+}, 60000);
 
 carregarDashboard();

@@ -35,6 +35,8 @@
           <select class="select-servidor" id="filtroServidor" aria-label="Filtrar por servidor">
             <option value="">Servidor: Todos os servidores</option>
           </select>
+
+          <span class="atualizado" id="atualizadoEm" aria-live="polite"></span>
         </div>
 
         <div class="topo-direita" data-shell="topo-direita"></div>
@@ -85,7 +87,12 @@
               <h2>Histórico de alertas</h2>
               <p id="subHistorico">Ocorrências mais recentes</p>
             </div>
-            <button class="btn-filtro" id="btnFiltro">Filtrar histórico</button>
+            <select class="select-servidor" id="filtroHistorico" aria-label="Filtrar histórico por situação">
+              <option value="todos">Histórico: todos</option>
+              <option value="critico">Só críticos</option>
+              <option value="alerta">Só atenção</option>
+              <option value="resolvido">Só resolvidos</option>
+            </select>
           </div>
 
           <div class="tabela-rolagem" id="historico"></div>

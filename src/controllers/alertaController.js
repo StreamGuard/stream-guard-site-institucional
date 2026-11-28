@@ -1,4 +1,3 @@
-
 var alertaModel = require("../models/alertaModel");
 
 function validarChave(chave) {
@@ -23,7 +22,6 @@ module.exports = {
     },
 
     // Números do dashboard.
-    // Ex.: GET /alerta/dashboard?periodo=7d&empresa=emp-atlas-media&servidor=srv-servidor1
     async dashboard(req, res) {
         var periodo = String(req.query.periodo || "24h");
         var empresa = req.query.empresa ? String(req.query.empresa) : "";
@@ -53,6 +51,9 @@ module.exports = {
                 empresa: empresa,
                 servidor: servidor
             });
+
+            // Dados ao vivo: não deixa o navegador reaproveitar resposta antiga
+            res.set("Cache-Control", "no-store");
 
             return res.status(200).json(dados);
 

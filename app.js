@@ -8,14 +8,11 @@ var jiraRouter = require("./src/routes/jira");
 // Acima, temos o uso do operador ternário para definir o caminho do arquivo .env
 // A sintaxe do operador ternário é: condição ? valor_se_verdadeiro : valor_se_falso
 
-require("dotenv").config({ path: caminho_env });
-
 var express = require("express");
 var cors = require("cors");
 var path = require("path");
 var PORTA_APP = process.env.APP_PORT || 3000;
 var HOST_APP = process.env.APP_HOST || "localhost";
-var HOST_APP = process.env.APP_HOST;
 
 var app = express();
 
@@ -45,7 +42,6 @@ app.use("/empresas", empresasRouter);
 app.use("/analista_geral",dashboard_analista_geralRouter);
 app.use("/usuarios", usuariosRouter);
 app.use("/servidores", servidoresRouter)
-app.use("/", require("./src/routes/captura"));
 app.use("/", indexRouter);
 
 app.listen(PORTA_APP, function () {
@@ -67,7 +63,7 @@ app.listen(PORTA_APP, function () {
         Servidor do Stream Guard já está rodando!
         Acesse: http://${HOST_APP}:${PORTA_APP}
 
-        Ambiente: ${process.env.AMBIENTE_PROCESSO}
+        Ambiente: ${ambiente_processo}
 
         Desenvolvimento -> banco local
         Produção        -> banco remoto

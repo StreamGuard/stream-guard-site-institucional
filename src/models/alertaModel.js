@@ -115,6 +115,10 @@ function converterDescricao(conteudo) {
     return [texto, filhos].filter(Boolean).join("");
 }
 
+// ---------------------------------------------------------------
+// Leitura dos dados de cada chamado
+// ---------------------------------------------------------------
+
 // Gravidade (não depende de o chamado já estar resolvido).
 // Prioridade Highest = Crítico; o resto = Atenção.
 function calcularSeveridade(issue) {
@@ -273,6 +277,7 @@ function formatarAlerta(issue) {
     };
 }
 
+
 // O Jira devolve até 100 por vez; se houver mais, manda um nextPageToken
 async function buscarIssues(jql, maxPaginas) {
     var issues = [];
@@ -293,6 +298,8 @@ async function buscarIssues(jql, maxPaginas) {
         paginas++;
 
     } while (token && paginas < maxPaginas);
+
+    issues.truncado = Boolean(token);
 
     return issues;
 }
@@ -315,8 +322,6 @@ async function buscarAlerta(chave) {
     return formatarAlerta(issue);
 }
 
-// PONTO DE INTEGRAÇÃO: última coleta de cada servidor (Data Lake / S3 ou banco).
-// Deve devolver, por servidor, o horário do último dado: { "srv-servidor1": "2026-11-19T14:31:00Z" }
 async function buscarUltimasColetas() {
     return {};
 }
@@ -355,13 +360,22 @@ async function obterDashboard(chavePeriodo, filtros) {
     var periodo = PERIODOS[chavePeriodo] || PERIODOS["24h"];
     var duracao = periodo.baldes * periodo.tamanho;
     var agora = Date.now();
-    var inicio = agora - duracao;
-    var inicioAnterior = inicio - duracao;
-    var horasBusca = (duracao * 2) / HORA;
 
     var inicioDoDia = new Date();
     inicioDoDia.setHours(0, 0, 0, 0);
     inicioDoDia = inicioDoDia.getTime();
+
+    // 24h: janela móvel (agora - 24h).
+    // 7d e 30d: cada barra é um dia do calendário e a última barra é HOJE
+    // (antes as barras começavam no meio do dia e a data de hoje nunca aparecia).
+    var porDia = periodo.tamanho >= 24 * HORA;
+    var inicio = porDia
+        ? inicioDoDia - (periodo.baldes - 1) * periodo.tamanho
+        : agora - duracao;
+    var inicioAnterior = inicio - duracao;
+
+    // Quantas horas para trás o Jira precisa buscar (período atual + anterior)
+    var horasBusca = Math.ceil((agora - inicioAnterior) / HORA) + 1;
 
     // Base da consulta: projeto + empresa do usuário (label emp-*)
     var base = 'project = "' + projeto + '"';
@@ -372,9 +386,9 @@ async function obterDashboard(chavePeriodo, filtros) {
 
     // 3 consultas: criados (período atual + anterior), abertos agora e resolvidos
     var resultados = await Promise.all([
-        buscarIssues(base + " AND created >= -" + horasBusca + "h ORDER BY created DESC", 10),
-        buscarIssues(base + " AND statusCategory != Done ORDER BY created DESC", 5),
-        buscarIssues(base + " AND resolved >= -" + horasBusca + "h ORDER BY resolved DESC", 10)
+        buscarIssues(base + " AND created >= -" + horasBusca + "h ORDER BY created DESC", 30),
+        buscarIssues(base + " AND statusCategory != Done ORDER BY created DESC", 10),
+        buscarIssues(base + " AND resolved >= -" + horasBusca + "h ORDER BY resolved DESC", 30)
     ]);
 
     var criadosTodos = resultados[0].map(formatarAlerta);
@@ -584,7 +598,6 @@ async function obterDashboard(chavePeriodo, filtros) {
             nomesComponentes.push(topo.componentes[1].nome);
         }
 
-        // Faixa de 2 duas barras seguidas com mais alertas desse servidor (só faz sentido no período de 24h)
         var janela = null;
 
         if (chavePeriodo === "24h") {
@@ -632,6 +645,8 @@ async function obterDashboard(chavePeriodo, filtros) {
 
     return {
         periodo: chavePeriodo,
+        projeto: projeto,
+        truncado: Boolean(resultados[0].truncado),
         abertos: abertos.length,
         variacaoAbertos: abertos.length - abertosNoInicioDoDia,
         criticosAbertos: abertos.filter(function (a) { return a.severidade === "critico"; }).length,
