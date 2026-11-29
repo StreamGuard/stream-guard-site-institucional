@@ -15,7 +15,7 @@
 
     // ---------- Abas ----------
 
-    const ABAS = ['metricas', 'componentes', 'funcionarios'];
+    const ABAS = ['metricas', 'funcionarios'];
     const botoesAba = document.querySelectorAll('[data-tab]');
     const paineis = document.querySelectorAll('[data-panel]');
 
@@ -127,6 +127,10 @@
 
     let metricas = [];
 
+    // Rótulo de apresentação: preserva o nome armazenado no banco.
+    const nomeExibicaoMetrica = (nome) =>
+        nome === 'Uso da Memória' ? 'Uso Memoria RAM' : nome;
+
     const painelM = document.getElementById('painel-metricas');
     const listaM = document.getElementById('lista-metricas');
     const buscaM = document.getElementById('busca-metrica');
@@ -141,10 +145,14 @@
             const linhas = await chamar(`/config/metricas/${empresa}`);
             metricas = linhas.map((l) => ({
                 id: l.id,
+                idConfiguracao: Number(l.id_config_metrica),
+                perdaPacotes: l.tipo_metrica === 'PERDA_PACOTES',
+                servidor: l.servidor,
+                limiteMaximo: l.limite_maximo,
                 idEquipamentoComponente: l.id_equipamento_componente,
-                nome: l.nome,
+                nome: nomeExibicaoMetrica(l.nome),
                 unidade: l.unidade,
-                tipoComponente: l.tipo_componente || 'CPU',
+                tipoComponente: l.tipo_componente === 'REDE' ? 'Rede' : l.tipo_componente || 'CPU',
                 intervalo: Number(l.intervalo),
                 ativa: Boolean(l.ativa)
             }));
@@ -164,12 +172,17 @@
             ).join('');
 
             return `
-            <div class="linha linha-metrica ${m.ativa ? '' : 'is-inativa'}" data-id="${m.id}">
+            <div class="linha linha-metrica ${m.ativa ? '' : 'is-inativa'}" data-configuracao="${m.idConfiguracao}">
                 <div class="col-metrica">
                     <span class="icone-metrica cor-${icone.cor}">${icone.html}</span>
                     <div>
                         <p class="item-nome">${esc(m.nome)}</p>
-                        <small style="color: var(--texto-suave); font-size: 11px;">Tipo: ${esc(m.tipoComponente)}</small>
+                        <small style="color: var(--texto-suave); font-size: 11px;">
+                            ${m.perdaPacotes ? esc(m.servidor) : `Tipo: ${esc(m.tipoComponente)}`}
+                        </small>
+                        ${m.perdaPacotes ? `<div><button type="button" class="btn-sg btn-ghost" data-acao="limite-rede"
+                            data-perm="editar">Limite: ${m.limiteMaximo == null
+                                ? 'não configurado' : `${Number(m.limiteMaximo).toLocaleString('pt-BR')}%`}</button></div>` : ''}
                     </div>
                 </div>
                 <div class="col-unidade"><span class="chip-unidade">${esc(m.unidade)}</span></div>
@@ -207,7 +220,7 @@
         const termo = normalizar(buscaM.value);
         let visiveis = 0;
         listaM.querySelectorAll('.linha-metrica').forEach((linha) => {
-            const metrica = metricas.find((m) => m.id === Number(linha.dataset.id));
+            const metrica = metricas.find((m) => m.idConfiguracao === Number(linha.dataset.configuracao));
             if (!metrica) return;
             const mostrar = normalizar(metrica.nome).includes(termo);
             linha.hidden = !mostrar;
@@ -221,7 +234,7 @@
     listaM.addEventListener('change', (evento) => {
         const linha = evento.target.closest('.linha-metrica');
         if (!linha) return;
-        const metrica = metricas.find((m) => m.id === Number(linha.dataset.id));
+        const metrica = metricas.find((m) => m.idConfiguracao === Number(linha.dataset.configuracao));
         if (!metrica) return;
 
         if (evento.target.matches('select')) metrica.intervalo = Number(evento.target.value);
@@ -264,12 +277,12 @@
         }
     }
 
-    function abrirMetrica(id, origem) {
-        const editando = id != null;
+    function abrirMetrica(metrica, origem) {
+        const editando = metrica != null;
         if (editando ? !SG.pode('editar') : !SG.pode('criar')) return;
 
         const atual = editando
-            ? metricas.find((m) => m.id === id)
+            ? metrica
             : { unidade: '%', intervalo: 15, ativa: true, tipoComponente: 'CPU' };
         if (!atual) return;
 
@@ -311,11 +324,11 @@
                 { tipo: 'switch', nome: 'ativa', rotulo: 'Coleta ativa', descricao: 'Quando desligada, a métrica deixa de ser coletada.' }
             ],
             onSalvar(v) {
-                const repetida = metricas.some((m) => m.id !== id && normalizar(m.nome) === normalizar(v.nome));
+                const repetida = metricas.some((m) => m.id !== atual.id && normalizar(m.nome) === normalizar(v.nome));
                 if (repetida) return 'Já existe uma métrica com esse nome.';
 
                 const envio = obterEmpresa().then((empresa) => editando
-                    ? chamar(`/config/metricas/${id}`, enviarJson('PUT', {
+                    ? chamar(`/config/metricas/${atual.id}`, enviarJson('PUT', {
                         idEmpresa: empresa,
                         idEquipamentoComponente: atual.idEquipamentoComponente,
                         nome: v.nome,
@@ -339,8 +352,35 @@
         });
     }
 
-    function removerMetrica(id, origem) {
-        const metrica = metricas.find((m) => m.id === id);
+    function abrirLimiteRede(metrica, origem) {
+        if (!metrica || !SG.pode('editar')) return;
+
+        SGModal.formulario({
+            titulo: 'Limite de perda de pacotes',
+            subtitulo: metrica.servidor,
+            confirmar: 'Salvar limite',
+            gatilho: origem,
+            valores: { limiteMaximo: metrica.limiteMaximo },
+            campos: [{
+                tipo: 'numero', nome: 'limiteMaximo', rotulo: 'Limite máximo (%)',
+                min: 0, max: 100, step: 0.01, obrigatorio: false,
+                dica: 'Deixe em branco para remover o limite.',
+                erro: 'Informe um percentual entre 0 e 100.'
+            }],
+            onSalvar(valores) {
+                const envio = obterEmpresa().then(empresa =>
+                    chamar(`/config/metricas/${metrica.idConfiguracao}/limite-rede`, enviarJson('PUT', {
+                        idEmpresa: empresa,
+                        limiteMaximo: valores.limiteMaximo
+                    }))
+                );
+                concluirMetrica(envio, 'Limite atualizado.');
+                return false;
+            }
+        });
+    }
+
+    function removerMetrica(metrica, origem) {
         if (!metrica || !SG.pode('excluir')) return;
 
         SGModal.confirmar({
@@ -349,7 +389,7 @@
             botao: 'Remover',
             gatilho: origem,
             onConfirmar() {
-                const envio = chamar(`/config/metricas/${id}`, enviarJson('DELETE', {
+                const envio = chamar(`/config/metricas/${metrica.id}`, enviarJson('DELETE', {
                     idEquipamentoComponente: metrica.idEquipamentoComponente
                 }));
                 concluirMetrica(envio, 'Métrica removida.');
@@ -361,9 +401,12 @@
     listaM.addEventListener('click', (evento) => {
         const botao = evento.target.closest('[data-acao]');
         if (!botao) return;
-        const id = Number(botao.closest('.linha-metrica').dataset.id);
-        if (botao.dataset.acao === 'editar-metrica') abrirMetrica(id, botao);
-        if (botao.dataset.acao === 'remover-metrica') removerMetrica(id, botao);
+        const idConfiguracao = Number(botao.closest('.linha-metrica').dataset.configuracao);
+        const metrica = metricas.find(m => m.idConfiguracao === idConfiguracao);
+        if (!metrica) return;
+        if (botao.dataset.acao === 'limite-rede') abrirLimiteRede(metrica, botao);
+        if (botao.dataset.acao === 'editar-metrica') abrirMetrica(metrica, botao);
+        if (botao.dataset.acao === 'remover-metrica') removerMetrica(metrica, botao);
     });
 
     // ---------- Funcionários (ligados ao banco pela rota /config) ----------
@@ -372,7 +415,7 @@
         root:          { titulo: 'Root',          badge: 'badge-admin',    descricao: 'Equipe StreamGuard: visão e acesso a todas as empresas.' },
         administrador: { titulo: 'Administrador', badge: 'badge-admin',    descricao: 'Acesso total, inclusive a usuários e configurações.' },
         gerente:       { titulo: 'Gerente',       badge: 'badge-gerente',  descricao: 'Cadastra, vê e edita; acompanha métricas e alertas.' },
-        comum:         { titulo: 'Usuário comum', badge: 'badge-comum',    descricao: 'Apenas visualiza dashboard e componentes.' }
+        comum:         { titulo: 'Usuário comum', badge: 'badge-comum',    descricao: 'Apenas visualiza as dashboards.' }
     };
     const ID_PERMISSAO = { root: 1, administrador: 2, gerente: 3, comum: 4 };
     const EH_ROOT = SG.perfil === 'root';
@@ -594,7 +637,6 @@
         if (!botao) return;
         if (botao.dataset.modal === 'adicionar-metrica') abrirMetrica(null, botao);
         if (botao.dataset.modal === 'adicionar-funcionario') abrirFuncionario(null, botao);
-        if (botao.dataset.modal === 'adicionar-componente') abrirComponente(null, botao);
     });
 
     async function carregarToken() {
@@ -617,216 +659,8 @@
         });
     }
 
-    //  Componentes (ligados ao banco pela rota /config) 
-
-    const TIPOS_COMPONENTE = [
-        { valor: 'CPU',           texto: 'CPU (Processador)',     cor: 'verde' },
-        { valor: 'RAM',           texto: 'Memória RAM',           cor: 'roxo' },
-        { valor: 'Armazenamento', texto: 'Disco / Armazenamento', cor: 'roxo' },
-        { valor: 'Rede',          texto: 'Rede',                  cor: 'azul' }
-    ];
-    const infoTipo = (valor) => TIPOS_COMPONENTE.find((t) => t.valor === valor) || { valor, texto: valor, cor: 'verde' };
-
-    const formatarData = (valor) => {
-        if (!valor) return '—';
-        const d = new Date(valor);
-        return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('pt-BR');
-    };
-
-    let componentes = [];
-
-    const painelC = document.getElementById('painel-componentes');
-    const listaC = document.getElementById('lista-componentes');
-    const buscaC = document.getElementById('busca-componente');
-    const filtroTipoC = document.getElementById('filtro-tipo-componente');
-    const vazioC = painelC.querySelector('.sem-resultados');
-
-    async function carregarComponentes() {
-        try {
-            const empresa = await obterEmpresa();
-            const linhas = await chamar(`/config/componentes/${empresa}`);
-            componentes = linhas.map((l) => ({
-                id: l.id,
-                idComponente: l.id_componente,
-                nome: l.nome,
-                tipo: l.tipo,
-                ativo: normalizar(String(l.status || '')) === 'ativo',
-                instalacao: l.data_instalacao,
-                hostname: l.hostname || '',
-                totalMetricas: Number(l.total_metricas) || 0
-            }));
-            desenharComponentes();
-        } catch (erro) {
-            console.error('Erro ao carregar componentes:', erro);
-            SGModal.aviso(erro.message || 'Não foi possível carregar os componentes.');
-        }
-    }
-
-    function desenharComponentes() {
-        listaC.innerHTML = componentes.map((c) => {
-            const icone = iconeDeTipo(c.tipo);
-            return `
-            <div class="linha linha-componente" data-id="${c.id}" data-tipo="${esc(c.tipo)}">
-                <div class="col-comp">
-                    <span class="icone-metrica cor-${icone.cor}">${icone.html}</span>
-                    <div>
-                        <p class="item-nome">${esc(c.nome)}</p>
-                        <small style="color: var(--texto-suave); font-size: 11px;">${esc(c.hostname)}</small>
-                    </div>
-                </div>
-                <div class="col-tipo"><span class="chip-unidade">${esc(infoTipo(c.tipo).texto)}</span></div>
-                <div class="col-qtd">${c.totalMetricas}</div>
-                <div class="col-status"><span class="badge-status ${c.ativo ? 'badge-ativo' : 'badge-inativo'}">${c.ativo ? 'Ativo' : 'Inativo'}</span></div>
-                <div class="col-data">${formatarData(c.instalacao)}</div>
-                <div class="col-acoes">
-                    <button type="button" class="btn-sg btn-ghost" data-acao="ver-componente"><i class="fa-regular fa-eye"></i> Ver</button>
-                    <button type="button" class="btn-sg btn-ghost" data-acao="editar-componente" data-perm="editar"><i class="fa-solid fa-pen"></i> Editar</button>
-                    <button type="button" class="btn-sg btn-danger" data-acao="remover-componente" data-perm="excluir"><i class="fa-regular fa-trash-can"></i> Remover</button>
-                </div>
-            </div>`;
-        }).join('');
-
-        filtrarComponentes();
-        resumirComponentes();
-        SG.reaplicarPermissoes();
-    }
-
-    function resumirComponentes() {
-        const ativos = componentes.filter((c) => c.ativo).length;
-        definirResumo(painelC, 'total', componentes.length);
-        definirResumo(painelC, 'ativos', ativos);
-        definirResumo(painelC, 'inativos', componentes.length - ativos);
-        definirResumo(painelC, 'tipos', new Set(componentes.map((c) => c.tipo)).size);
-        definirResumo(painelC, 'rodape', `${componentes.length} componentes • ${ativos} ativos`);
-    }
-
-    function filtrarComponentes() {
-        const termo = normalizar(buscaC.value);
-        const tipo = filtroTipoC.value;
-        let visiveis = 0;
-        listaC.querySelectorAll('.linha-componente').forEach((linha) => {
-            const c = componentes.find((x) => x.id === Number(linha.dataset.id));
-            if (!c) return;
-            const mostrar = normalizar(c.nome).includes(termo) && (tipo === 'todos' || c.tipo === tipo);
-            linha.hidden = !mostrar;
-            if (mostrar) visiveis++;
-        });
-        vazioC.hidden = visiveis > 0;
-    }
-
-    buscaC.addEventListener('input', filtrarComponentes);
-    filtroTipoC.addEventListener('change', filtrarComponentes);
-
-    // mexer em componente mexe nas métricas (contagem, remoção), então recarrega as duas listas
-    async function concluirComponente(promessa, mensagemOk) {
-        try {
-            await promessa;
-            SGModal.fechar();
-            SGModal.aviso(mensagemOk);
-            await Promise.all([carregarComponentes(), carregarMetricas()]);
-        } catch (erro) {
-            erroNoModal(erro.message);
-        }
-    }
-
-    function verComponente(id, origem) {
-        const c = componentes.find((x) => x.id === id);
-        if (!c) return;
-        const tipo = infoTipo(c.tipo);
-        SGModal.ver({
-            titulo: 'Detalhes do componente',
-            subtitulo: c.hostname ? `Equipamento ${c.hostname}` : 'Componente monitorado',
-            gatilho: origem,
-            destaque: { icone: iconeDeTipo(c.tipo).html, cor: tipo.cor, titulo: c.nome, texto: tipo.texto },
-            itens: [
-                { rotulo: 'Status', tag: c.ativo ? 'Ativo' : 'Inativo', cor: c.ativo ? 'verde' : 'laranja' },
-                { rotulo: 'Métricas vinculadas', valor: String(c.totalMetricas) },
-                { rotulo: 'Equipamento', valor: c.hostname || '—' },
-                { rotulo: 'Instalado em', valor: formatarData(c.instalacao) }
-            ],
-            onEditar: (gatilho) => abrirComponente(id, gatilho),
-            onExcluir: (gatilho) => removerComponente(id, gatilho)
-        });
-    }
-
-    function abrirComponente(id, origem) {
-        const editando = id != null;
-        if (editando ? !SG.pode('editar') : !SG.pode('criar')) return;
-
-        const atual = editando
-            ? componentes.find((c) => c.id === id)
-            : { tipo: 'CPU', ativo: true };
-        if (!atual) return;
-
-        const campos = [
-            { tipo: 'texto', nome: 'nome', rotulo: 'Nome do componente', placeholder: 'Ex.: Memória RAM', max: 40, erro: 'Informe o nome do componente.' }
-        ];
-        // o tipo só é escolhido na criação: as métricas e os ícones dependem dele
-        if (!editando) {
-            campos.push({ tipo: 'select', nome: 'tipo', rotulo: 'Tipo', opcoes: TIPOS_COMPONENTE.map((t) => ({ valor: t.valor, texto: t.texto })) });
-        }
-        campos.push({ tipo: 'switch', nome: 'ativo', rotulo: 'Componente ativo', descricao: 'Quando desligado, o componente deixa de ser monitorado.' });
-
-        SGModal.formulario({
-            titulo: editando ? 'Editar componente' : 'Adicionar componente',
-            subtitulo: editando ? 'Ajuste o nome e o status do componente.' : 'Cadastre um componente para ser monitorado.',
-            confirmar: editando ? 'Salvar alterações' : 'Adicionar componente',
-            icone: editando ? 'save' : 'plus',
-            gatilho: origem,
-            valores: atual,
-            campos,
-            onSalvar(v) {
-                const repetido = componentes.some((c) => c.id !== id && normalizar(c.nome) === normalizar(v.nome));
-                if (repetido) return 'Já existe um componente com esse nome.';
-
-                const envio = obterEmpresa().then((empresa) => editando
-                    ? chamar(`/config/componentes/${id}`, enviarJson('PUT', {
-                        idEmpresa: empresa, nome: v.nome, ativo: v.ativo
-                    }))
-                    : chamar('/config/componentes', enviarJson('POST', {
-                        idEmpresa: empresa, nome: v.nome, tipo: v.tipo, ativo: v.ativo
-                    })));
-
-                concluirComponente(envio, editando ? 'Componente atualizado.' : 'Componente adicionado.');
-                return false;
-            }
-        });
-    }
-
-    function removerComponente(id, origem) {
-        const c = componentes.find((x) => x.id === id);
-        if (!c || !SG.pode('excluir')) return;
-
-        const aviso = c.totalMetricas > 0
-            ? ` As ${c.totalMetricas} métrica(s) vinculada(s) também serão removidas.`
-            : '';
-
-        SGModal.confirmar({
-            titulo: 'Remover componente?',
-            texto: `O componente <strong>${esc(c.nome)}</strong> deixará de ser monitorado.${aviso} Essa ação não pode ser desfeita.`,
-            botao: 'Remover',
-            gatilho: origem,
-            onConfirmar() {
-                const envio = obterEmpresa().then((empresa) =>
-                    chamar(`/config/componentes/${id}`, enviarJson('DELETE', { idEmpresa: empresa })));
-                concluirComponente(envio, 'Componente removido.');
-                return false;
-            }
-        });
-    }
-
-    listaC.addEventListener('click', (evento) => {
-        const botao = evento.target.closest('[data-acao]');
-        if (!botao) return;
-        const id = Number(botao.closest('.linha-componente').dataset.id);
-        if (botao.dataset.acao === 'ver-componente') verComponente(id, botao);
-        if (botao.dataset.acao === 'editar-componente') abrirComponente(id, botao);
-        if (botao.dataset.acao === 'remover-componente') removerComponente(id, botao);
-    });
-
     carregarToken();
     carregarMetricas();
-    carregarComponentes();
     carregarFuncionarios();
     abrirAba(location.hash.replace('#', '') || 'metricas');
 })();

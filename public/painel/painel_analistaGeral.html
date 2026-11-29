@@ -5,15 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Análise estatística | Stream Guard</title>
-
     <link rel="stylesheet" href="./css/painel_base.css">
     <link rel="stylesheet" href="./css/painel_leonardo.css">
     <link rel="icon" type="image/png" href="../assets/streamGuard_logo.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
 </head>
 
-<body data-pagina="dashGeral">
+<body data-pagina="analistaGeral">
     <div class="layout">
         <aside class="sidebar" data-shell="sidebar"></aside>
 
@@ -35,7 +33,8 @@
                         </select>
                     </div>
                     <p class="analise-atualizacao">
-                        Atualizado às <time datetime="14:37">14:37</time> • 30 amostras por minuto
+                        Dados medidos até
+                        <time id="horarioUltimaMedicao" datetime="">Aguardando dados...</time>
                     </p>
                 </div>
 
@@ -110,7 +109,6 @@
                             <option value="ram">RAM</option>
                             <option value="cpu">CPU</option>
                             <option value="disco">Disco</option>
-                            <option value="rede">Rede</option>
                         </select>
 
                         <div class="grafico-container">
@@ -123,27 +121,31 @@
                         <header class="painel-analise-cabecalho">
                             <div>
                                 <h2>Histórico de uso</h2>
-                                <p id="textoPeriodo">Últimos 30 minutos</p>
+                                <p id="textoPeriodo">Últimas 24 horas</p>
 
                                 <div id="filtroPeriodo">
-                                    <button type="button" class="botao-periodo ativo" data-periodo="30m">30 min</button>
-                                    <button type="button" class="botao-periodo" data-periodo="1h">1h</button>
-                                    <button type="button" class="botao-periodo" data-periodo="24h">24h</button>
+                                    <button type="button" class="botao-periodo ativo" data-periodo="24h">24h</button>
+                                    <button type="button" class="botao-periodo" data-periodo="7d">7 dias</button>
+                                    <button type="button" class="botao-periodo" data-periodo="30d">30 dias</button>
                                 </div>
                             </div>
                         </header>
 
                         <div class="grafico-container">
                             <canvas id="graficoHistorico" role="img"
-                                aria-label="Gráfico de histórico de uso de CPU, RAM, disco e rede">
+                                aria-label="Gráfico de histórico de uso de CPU, RAM e disco">
                             </canvas>
+
+                            <p id="avisoHistoricoTodos" class="aviso-grafico-servidor" style="display: none;">
+                                Para analisar melhor o histórico, selecione um servidor.
+                                Na visão “Todos”, as séries se sobrepõem.
+                            </p>
                         </div>
 
-                        <ul class="legenda-grafico" aria-label="Métricas do gráfico">
+                        <ul id="legendaHistorico" class="legenda-grafico" aria-label="Métricas do gráfico">
                             <li>CPU</li>
                             <li>RAM</li>
                             <li>Disco</li>
-                            <li>Rede</li>
                             <li>Acima de 80%</li>
                         </ul>
                     </section>
@@ -207,62 +209,43 @@
                     <section class="painel-analise painel-correlacao">
                         <header class="painel-analise-cabecalho">
                             <div>
-                                <h2>Dispersão CPU × Rede</h2>
-                                <p>Uso de CPU em relação ao uso de rede</p>
+                                <h2>Tráfego de Rede</h2>
+                                <p>Envio e recebimento ao longo do tempo</p>
+                                <p id="textoPeriodoRede">Últimas 24 horas</p>
+
+                                <div id="filtroPeriodoRede">
+                                    <button type="button" class="botao-periodo ativo" data-periodo="24h">24h</button>
+                                    <button type="button" class="botao-periodo" data-periodo="7d">7 dias</button>
+                                    <button type="button" class="botao-periodo" data-periodo="30d">30 dias</button>
+                                </div>
                             </div>
-                            <strong id="valorCorrelacao">Correlação: --</strong>
                         </header>
 
                         <div class="grafico-container">
-                            <canvas id="graficoCorrelacao" role="img"
-                                aria-label="Gráfico de dispersão da relação entre uso de CPU em relação ao uso de rede">
+                            <canvas id="graficoTrafegoRede" role="img"
+                                aria-label="Gráfico de linhas do tráfego de envio e recebimento da rede em MB por segundo">
                             </canvas>
-                        </div>
 
-                        <ul class="legenda-grafico" aria-label="Legenda da correlação">
-                            <li>Normal</li>
-                            <li>Atenção</li>
-                            <li>Alerta</li>
-                            <li>Tendência</li>
-                        </ul>
+                            <p id="avisoRedeTodos" class="aviso-grafico-servidor" style="display: none;">
+                                Para analisar melhor o tráfego, selecione um servidor.
+                                Na visão “Todos”, as séries se sobrepõem.
+                            </p>
+                        </div>
                     </section>
 
                     <section class="painel-analise painel-status">
                         <header class="painel-analise-cabecalho">
                             <div>
-                                <h2>Uso atual e status</h2>
-                                <p>Normal abaixo de 60% • Atenção de 60% a 79% • Alerta a partir de 80%</p>
+                                <h2>Histórico de incidentes</h2>
+                                <p>
+                                    Inferido pelas métricas: atenção a partir de 60%,
+                                    alerta a partir de 80%, encerrado abaixo de 60%.
+                                </p>
                             </div>
                         </header>
 
-                        <ul class="lista-uso-status">
-                            <li class="item-uso-status">
-                                <span>CPU</span>
-                                <progress id="barraCpu" value="0" max="100"></progress>
-                                <strong id="usoCpu">--%</strong>
-                                <span id="seloCpu" class="selo-status status-normal">Aguardando</span>
-                            </li>
-
-                            <li class="item-uso-status">
-                                <span>RAM</span>
-                                <progress id="barraRam" value="0" max="100"></progress>
-                                <strong id="usoRam">--%</strong>
-                                <span id="seloRam" class="selo-status status-normal">Aguardando</span>
-                            </li>
-
-                            <li class="item-uso-status">
-                                <span>Disco</span>
-                                <progress id="barraDisco" value="0" max="100"></progress>
-                                <strong id="usoDisco">--%</strong>
-                                <span id="seloDisco" class="selo-status status-normal">Aguardando</span>
-                            </li>
-
-                            <li class="item-uso-status">
-                                <span>Rede</span>
-                                <progress id="barraRede" value="0" max="100"></progress>
-                                <strong id="usoRede">--%</strong>
-                                <span id="seloRede" class="selo-status status-normal">Aguardando</span>
-                            </li>
+                        <ul id="listaIncidentes" class="lista-incidentes" aria-live="polite">
+                            <li class="item-incidente">Aguardando métricas...</li>
                         </ul>
                     </section>
                 </div>
@@ -270,8 +253,7 @@
         </div>
     </div>
     <script src="./js/painel_shell.js"></script>
-    <script src="./js/painel_leonardo.js"></script>
-
+    <script src="./js/painel_analistaGeral.js"></script>
 
 </body>
 

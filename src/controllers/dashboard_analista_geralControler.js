@@ -2,8 +2,14 @@ var dashboard_analista_geralModel = require("../models/dashboard_analista_geralM
 
 async function buscar(req,res){
     try{
-    var metricas = await dashboard_analista_geralModel.buscarMetricas();
-    var processos = await dashboard_analista_geralModel.buscaProcessos();
+    // Busca métricas e processos em paralelo para não somar os tempos.
+    var resultados = await Promise.all([
+        dashboard_analista_geralModel.buscarMetricas(),
+        dashboard_analista_geralModel.buscaProcessos()
+    ]);
+
+    var metricas = resultados[0];
+    var processos = resultados[1];
 
     return res.status(200).json({
         metricas: metricas,

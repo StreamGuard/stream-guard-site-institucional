@@ -1,4 +1,3 @@
-
 var alertaModel = require("../models/alertaModel");
 
 function validarChave(chave) {
@@ -17,6 +16,52 @@ module.exports = {
 
             return res.status(erro.status || 500).json({
                 mensagem: "Não foi possível buscar os alertas do Jira.",
+                erro: erro.message
+            });
+        }
+    },
+
+    // Números do dashboard.
+    async dashboard(req, res) {
+        var periodo = String(req.query.periodo || "24h");
+        var empresa = req.query.empresa ? String(req.query.empresa) : "";
+        var servidor = req.query.servidor ? String(req.query.servidor) : "";
+
+        if (!alertaModel.periodoValido(periodo)) {
+            return res.status(400).json({
+                mensagem: "Período inválido. Use 24h, 7d ou 30d."
+            });
+        }
+
+        // Só aceita o formato dos labels (evita montar um JQL com texto estranho)
+        if (empresa && !/^emp-[a-z0-9-]+$/.test(empresa)) {
+            return res.status(400).json({
+                mensagem: "Empresa inválida. Use o label no formato emp-nome-da-empresa."
+            });
+        }
+
+        if (servidor && !/^srv-[a-z0-9-]+$/.test(servidor)) {
+            return res.status(400).json({
+                mensagem: "Servidor inválido. Use o label no formato srv-nome."
+            });
+        }
+
+        try {
+            var dados = await alertaModel.obterDashboard(periodo, {
+                empresa: empresa,
+                servidor: servidor
+            });
+
+            // Dados ao vivo: não deixa o navegador reaproveitar resposta antiga
+            res.set("Cache-Control", "no-store");
+
+            return res.status(200).json(dados);
+
+        } catch (erro) {
+            console.error("Erro ao montar o dashboard de alertas:", erro);
+
+            return res.status(erro.status || 500).json({
+                mensagem: "Não foi possível montar o dashboard de alertas.",
                 erro: erro.message
             });
         }
