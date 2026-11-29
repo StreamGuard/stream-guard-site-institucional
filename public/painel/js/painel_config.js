@@ -127,6 +127,10 @@
 
     let metricas = [];
 
+    // Rótulo de apresentação: preserva o nome armazenado no banco.
+    const nomeExibicaoMetrica = (nome) =>
+        nome === 'Uso da Memória' ? 'Uso Memoria RAM' : nome;
+
     const painelM = document.getElementById('painel-metricas');
     const listaM = document.getElementById('lista-metricas');
     const buscaM = document.getElementById('busca-metrica');
@@ -141,10 +145,14 @@
             const linhas = await chamar(`/config/metricas/${empresa}`);
             metricas = linhas.map((l) => ({
                 id: l.id,
+                idConfiguracao: Number(l.id_config_metrica),
+                perdaPacotes: l.tipo_metrica === 'PERDA_PACOTES',
+                servidor: l.servidor,
+                limiteMaximo: l.limite_maximo,
                 idEquipamentoComponente: l.id_equipamento_componente,
-                nome: l.nome,
+                nome: nomeExibicaoMetrica(l.nome),
                 unidade: l.unidade,
-                tipoComponente: l.tipo_componente || 'CPU',
+                tipoComponente: l.tipo_componente === 'REDE' ? 'Rede' : l.tipo_componente || 'CPU',
                 intervalo: Number(l.intervalo),
                 ativa: Boolean(l.ativa)
             }));
@@ -164,12 +172,17 @@
             ).join('');
 
             return `
-            <div class="linha linha-metrica ${m.ativa ? '' : 'is-inativa'}" data-id="${m.id}">
+            <div class="linha linha-metrica ${m.ativa ? '' : 'is-inativa'}" data-configuracao="${m.idConfiguracao}">
                 <div class="col-metrica">
                     <span class="icone-metrica cor-${icone.cor}">${icone.html}</span>
                     <div>
                         <p class="item-nome">${esc(m.nome)}</p>
-                        <small style="color: var(--texto-suave); font-size: 11px;">Tipo: ${esc(m.tipoComponente)}</small>
+                        <small style="color: var(--texto-suave); font-size: 11px;">
+                            ${m.perdaPacotes ? esc(m.servidor) : `Tipo: ${esc(m.tipoComponente)}`}
+                        </small>
+                        ${m.perdaPacotes ? `<div><button type="button" class="btn-sg btn-ghost" data-acao="limite-rede"
+                            data-perm="editar">Limite: ${m.limiteMaximo == null
+                                ? 'não configurado' : `${Number(m.limiteMaximo).toLocaleString('pt-BR')}%`}</button></div>` : ''}
                     </div>
                 </div>
                 <div class="col-unidade"><span class="chip-unidade">${esc(m.unidade)}</span></div>
@@ -207,7 +220,7 @@
         const termo = normalizar(buscaM.value);
         let visiveis = 0;
         listaM.querySelectorAll('.linha-metrica').forEach((linha) => {
-            const metrica = metricas.find((m) => m.id === Number(linha.dataset.id));
+            const metrica = metricas.find((m) => m.idConfiguracao === Number(linha.dataset.configuracao));
             if (!metrica) return;
             const mostrar = normalizar(metrica.nome).includes(termo);
             linha.hidden = !mostrar;
@@ -221,7 +234,7 @@
     listaM.addEventListener('change', (evento) => {
         const linha = evento.target.closest('.linha-metrica');
         if (!linha) return;
-        const metrica = metricas.find((m) => m.id === Number(linha.dataset.id));
+        const metrica = metricas.find((m) => m.idConfiguracao === Number(linha.dataset.configuracao));
         if (!metrica) return;
 
         if (evento.target.matches('select')) metrica.intervalo = Number(evento.target.value);
@@ -264,12 +277,12 @@
         }
     }
 
-    function abrirMetrica(id, origem) {
-        const editando = id != null;
+    function abrirMetrica(metrica, origem) {
+        const editando = metrica != null;
         if (editando ? !SG.pode('editar') : !SG.pode('criar')) return;
 
         const atual = editando
-            ? metricas.find((m) => m.id === id)
+            ? metrica
             : { unidade: '%', intervalo: 15, ativa: true, tipoComponente: 'CPU' };
         if (!atual) return;
 
@@ -311,11 +324,11 @@
                 { tipo: 'switch', nome: 'ativa', rotulo: 'Coleta ativa', descricao: 'Quando desligada, a métrica deixa de ser coletada.' }
             ],
             onSalvar(v) {
-                const repetida = metricas.some((m) => m.id !== id && normalizar(m.nome) === normalizar(v.nome));
+                const repetida = metricas.some((m) => m.id !== atual.id && normalizar(m.nome) === normalizar(v.nome));
                 if (repetida) return 'Já existe uma métrica com esse nome.';
 
                 const envio = obterEmpresa().then((empresa) => editando
-                    ? chamar(`/config/metricas/${id}`, enviarJson('PUT', {
+                    ? chamar(`/config/metricas/${atual.id}`, enviarJson('PUT', {
                         idEmpresa: empresa,
                         idEquipamentoComponente: atual.idEquipamentoComponente,
                         nome: v.nome,
@@ -339,8 +352,35 @@
         });
     }
 
-    function removerMetrica(id, origem) {
-        const metrica = metricas.find((m) => m.id === id);
+    function abrirLimiteRede(metrica, origem) {
+        if (!metrica || !SG.pode('editar')) return;
+
+        SGModal.formulario({
+            titulo: 'Limite de perda de pacotes',
+            subtitulo: metrica.servidor,
+            confirmar: 'Salvar limite',
+            gatilho: origem,
+            valores: { limiteMaximo: metrica.limiteMaximo },
+            campos: [{
+                tipo: 'numero', nome: 'limiteMaximo', rotulo: 'Limite máximo (%)',
+                min: 0, max: 100, step: 0.01, obrigatorio: false,
+                dica: 'Deixe em branco para remover o limite.',
+                erro: 'Informe um percentual entre 0 e 100.'
+            }],
+            onSalvar(valores) {
+                const envio = obterEmpresa().then(empresa =>
+                    chamar(`/config/metricas/${metrica.idConfiguracao}/limite-rede`, enviarJson('PUT', {
+                        idEmpresa: empresa,
+                        limiteMaximo: valores.limiteMaximo
+                    }))
+                );
+                concluirMetrica(envio, 'Limite atualizado.');
+                return false;
+            }
+        });
+    }
+
+    function removerMetrica(metrica, origem) {
         if (!metrica || !SG.pode('excluir')) return;
 
         SGModal.confirmar({
@@ -349,7 +389,7 @@
             botao: 'Remover',
             gatilho: origem,
             onConfirmar() {
-                const envio = chamar(`/config/metricas/${id}`, enviarJson('DELETE', {
+                const envio = chamar(`/config/metricas/${metrica.id}`, enviarJson('DELETE', {
                     idEquipamentoComponente: metrica.idEquipamentoComponente
                 }));
                 concluirMetrica(envio, 'Métrica removida.');
@@ -361,9 +401,12 @@
     listaM.addEventListener('click', (evento) => {
         const botao = evento.target.closest('[data-acao]');
         if (!botao) return;
-        const id = Number(botao.closest('.linha-metrica').dataset.id);
-        if (botao.dataset.acao === 'editar-metrica') abrirMetrica(id, botao);
-        if (botao.dataset.acao === 'remover-metrica') removerMetrica(id, botao);
+        const idConfiguracao = Number(botao.closest('.linha-metrica').dataset.configuracao);
+        const metrica = metricas.find(m => m.idConfiguracao === idConfiguracao);
+        if (!metrica) return;
+        if (botao.dataset.acao === 'limite-rede') abrirLimiteRede(metrica, botao);
+        if (botao.dataset.acao === 'editar-metrica') abrirMetrica(metrica, botao);
+        if (botao.dataset.acao === 'remover-metrica') removerMetrica(metrica, botao);
     });
 
     // ---------- Funcionários (ligados ao banco pela rota /config) ----------
