@@ -1,5 +1,3 @@
-
-
 (function () {
     "use strict";
 
@@ -13,7 +11,6 @@
         root: "StreamGuard"
     };
 
-    // o que cada perfil pode fazer (ver = todos)
     const REGRAS = {
         ver: ["usuario", "gerente", "admin", "root"],
         criar: ["gerente", "admin", "root"],
@@ -22,6 +19,20 @@
         configurar: ["admin", "root"],
         conta: ["root"]
     };
+
+    const TELAS_POR_PERFIL = {
+        usuario: ["analistaGeral", "alerta", "perfil"],
+        gerente: ["dashEspecifica", "alerta", "dashIndividual", "perfil"]
+    };
+
+    const PAGINA_INICIAL = {
+        usuario: "./painel_analistaGeral.html",
+        gerente: "./painel_dashEspecifica.html",
+        admin: "./painel_dashGeral.html",
+        root: "./painel_admin.html"
+    };
+
+    const PAGINAS_COM_EMPRESA = ["analistaGeral", "dashGeral", "dashEspecifica", "alerta", "dashIndividual"];
 
     const DASHBOARD_POR_PERFIL = {
         usuario: "./painel_dashGeral.html",
@@ -66,6 +77,11 @@
         return (REGRAS[acao] || []).includes(perfil);
     }
 
+    function podeAbrir(pagina) {
+        const lista = TELAS_POR_PERFIL[perfil];
+        return !lista || lista.includes(pagina);
+    }
+
     function iniciais(nome) {
         const partes = (nome || "").trim().split(/\s+/).filter(Boolean);
         if (partes.length === 0) return "NU";
@@ -86,12 +102,30 @@
     };
 
     function empresaAtual() {
-        try {
-            const salva = JSON.parse(localStorage.getItem("streamguard:empresa-selecionada"));
-            if (salva) return salva;
-        } catch (erro) { /* ignora */ }
+        if (perfil === "root") {
+            try {
+                const salva = JSON.parse(localStorage.getItem("streamguard:empresa-selecionada"));
+                if (salva) return salva;
+            } catch (erro) { /* ignora */ }
+        }
         return guardar("NOME_EMPRESA", "StreamCo Brasil");
     }
+
+    function rotuloDaEmpresa(nome) {
+        const texto = (nome || "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/^-+|-+$/g, "");
+        return texto ? "emp-" + texto : "";
+    }
+
+    const empresa = {
+        nome: usuario.empresa,
+        codigo: guardar("ID_EMPRESA", ""),
+        rotulo: guardar("EMPRESA_JIRA", "") || rotuloDaEmpresa(usuario.empresa)
+    };
 
 
     const ICONES = `
@@ -128,6 +162,10 @@
       </a>`;
     }
 
+    function paginaDoDashboard() {
+        return DASHBOARD_POR_PERFIL[perfil].replace("./painel_", "").replace(".html", "");
+    }
+
     function desenharSidebar(alvo) {
         alvo.innerHTML = `
       ${ICONES}
@@ -138,10 +176,10 @@
 
       <p class="menu-titulo">Monitoramento</p>
       <nav class="menu">
-        ${item("./painel_analistaGeral.html", "sg-grid", "Analista", "analistaGeral")}
-        ${item(DASHBOARD_POR_PERFIL[perfil], "sg-grid", "Gerente", "dashboard")}
-        ${item("./painel_alerta.html", "sg-bell", "Alertas", "alerta")}
-        ${item("./painel_gestor_insight.html", "sg-lightbulb", "Insights", "dashIndividual")}
+        ${podeAbrir("analistaGeral") ? item("./painel_analistaGeral.html", "sg-grid", "Analista", "analistaGeral") : ""}
+        ${podeAbrir(paginaDoDashboard()) ? item(DASHBOARD_POR_PERFIL[perfil], "sg-grid", "Gerente", "dashboard") : ""}
+        ${podeAbrir("alerta") ? item("./painel_alerta.html", "sg-bell", "Alertas", "alerta") : ""}
+        ${podeAbrir("dashIndividual") ? item("./painel_gestor_insight.html", "sg-lightbulb", "Insights", "dashIndividual") : ""}
       </nav>
 
       <div class="menu-div">
@@ -324,16 +362,40 @@
         principal.prepend(faixa);
     }
 
-    function bloquearTela(principal) {
+    function bloquearTela(principal, titulo, texto) {
+        titulo = titulo || "Acesso restrito ao Administrador";
+        texto = texto || `Seu perfil (${NOMES_PERFIL[perfil]}) não tem permissão para abrir esta tela. Se precisar de acesso, fale com o administrador da sua empresa.`;
+
         principal.innerHTML = `
       <section class="acesso-negado">
         <div>
           <div class="icone"><svg class="sg-ic" aria-hidden="true"><use href="#sg-lock"/></svg></div>
-          <h2>Acesso restrito ao Administrador</h2>
-          <p>Seu perfil (${NOMES_PERFIL[perfil]}) não tem permissão para abrir esta tela. Se precisar de acesso, fale com o administrador da sua empresa.</p>
-          <a href="${DASHBOARD_POR_PERFIL[perfil]}">Voltar ao dashboard</a>
+          <h2>${titulo}</h2>
+          <p>${texto}</p>
+          <a href="${PAGINA_INICIAL[perfil]}">Voltar ao início</a>
         </div>
       </section>`;
+    }
+
+    function desenharEmpresaNoTopo(nome, codigo) {
+        const titulo = document.querySelector(".topo h1");
+        if (!titulo) return;
+
+        if (!document.getElementById("estiloTopoEmpresa")) {
+            document.head.insertAdjacentHTML("beforeend", `<style id="estiloTopoEmpresa">
+              .topo-empresa{margin-top:2px;font-size:13px;color:var(--texto-suave)}
+              .topo-empresa strong{color:var(--texto);font-weight:600}
+            </style>`);
+        }
+
+        let linha = document.getElementById("topoEmpresa");
+        if (!linha) {
+            linha = document.createElement("p");
+            linha.id = "topoEmpresa";
+            linha.className = "topo-empresa";
+            titulo.after(linha);
+        }
+        linha.innerHTML = `<strong>${escapar(nome)}</strong>${codigo ? ` · Cód. ${escapar(codigo)}` : ""}`;
     }
 
 
@@ -351,6 +413,20 @@
 
         if (!principal) return;
 
+        const pagina = document.body.dataset.pagina;
+        if (pagina && !podeAbrir(pagina)) {
+            bloquearTela(
+                principal,
+                "Você não tem acesso a esta tela",
+                `O perfil ${NOMES_PERFIL[perfil]} não abre esta tela. Use o menu ao lado para acessar as telas liberadas.`
+            );
+            return;
+        }
+
+        if (PAGINAS_COM_EMPRESA.includes(pagina)) {
+            desenharEmpresaNoTopo(empresa.nome, empresa.codigo);
+        }
+
         const exigida = document.body.dataset.acesso;
         if (exigida && !pode(exigida)) {
             bloquearTela(principal);
@@ -360,7 +436,6 @@
         mostrarAviso(principal);
         aplicarPermissoes(document);
 
-        // as telas desenham listas pelo JS: reaplica sempre que algo novo entra
         let pendente = false;
         new MutationObserver(() => {
             if (pendente) return;
@@ -375,7 +450,13 @@
     window.SG = {
         perfil,
         usuario,
+        empresa,
         pode,
+        definirEmpresaNoTopo(nome) {
+            if (!nome) return;
+            empresa.nome = nome;
+            desenharEmpresaNoTopo(nome, empresa.codigo);
+        },
         nomePerfil: NOMES_PERFIL[perfil],
         definirNotificacoes(lista) {
             notificacoes = lista;

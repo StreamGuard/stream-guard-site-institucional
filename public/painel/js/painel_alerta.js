@@ -42,7 +42,7 @@ const TEXTO_PERIODO = {
 };
 
 function obterEmpresaDoUsuario() {
-    return sessionStorage.getItem("EMPRESA_JIRA") || null;
+    return (window.SG && SG.empresa && SG.empresa.rotulo) || sessionStorage.getItem("EMPRESA_JIRA") || null;
 }
 
 // 90 -> "1 h 30 min" | 18 -> "18 min" | 3000 -> "2 d 2 h" | null -> "–"
@@ -152,6 +152,9 @@ async function carregarDashboard(silencioso) {
         }
 
         dashboard = dados;
+
+        // nome da empresa que veio na requisição do Jira vai pro título da tela
+        if (dados.empresa && window.SG) SG.definirEmpresaNoTopo(dados.empresa);
 
         executar("seletor de servidor", desenharSeletorServidor);
         executar("indicadores", desenharResumo);

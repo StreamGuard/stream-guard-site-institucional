@@ -1,4 +1,3 @@
-
 // procuro o canvas no meu html
 const historico = document.getElementById("graficoHistorico");
 const canvasTrafegoRede = document.getElementById("graficoTrafegoRede");
@@ -766,8 +765,23 @@ graficoTrafegoRede.update();
             idsServidores.indexOf(selecionado) !== -1 ? selecionado : "";
     }
 
+    // a rota recebe o usuário (e a empresa escolhida, quando é o root) pra filtrar pela empresa logada
+    function urlDashboardAnalista() {
+        const parametros = new URLSearchParams();
+        const usuarioId = Number(sessionStorage.getItem("ID_USUARIO"));
+
+        if (usuarioId > 0) parametros.set("usuarioId", usuarioId);
+
+        if (window.SG && SG.perfil === "root" && SG.empresa.codigo) {
+            parametros.set("empresaId", SG.empresa.codigo);
+        }
+
+        const texto = parametros.toString();
+        return "/analista_geral/dashboard" + (texto ? "?" + texto : "");
+    }
+
     // busco os dados na minha rota
-    fetch("/analista_geral/dashboard")
+    fetch(urlDashboardAnalista())
         .then(function (resposta) {
             if (!resposta.ok) {
                 throw new Error("Não foi possível buscar os dados.");
@@ -1148,7 +1162,7 @@ graficoTrafegoRede.update();
 
                 try {
                     const respostaAtualizada = await fetch(
-                        "/analista_geral/dashboard",
+                        urlDashboardAnalista(),
                         { cache: "no-store" }
                     );
 

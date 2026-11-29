@@ -162,6 +162,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             dados = corpo;
             window.SG?.usuario && (window.SG.usuario.empresa = corpo.empresa.nome);
+            window.SG?.definirEmpresaNoTopo?.(corpo.empresa.nome);
             document.getElementById('empresaAtual').textContent = corpo.empresa.nome;
             preencherContexto();
             render();

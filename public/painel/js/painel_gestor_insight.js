@@ -305,7 +305,7 @@
     // Guarda a configuração separadamente para cada empresa neste navegador.
 
     function chaveOrcamentoGerencial() {
-        let empresaId = sessionStorage.getItem('ID_EMPRESA') || 'local';
+        let empresaId = (window.SG && SG.empresa.codigo) || sessionStorage.getItem('ID_EMPRESA') || 'local';
         return 'streamguard_orcamento_gerencial_' + empresaId;
     }
 
@@ -1621,7 +1621,11 @@
         try {
             let resposta = await fetch(
                 '/gestor/resumo?periodo=' + encodeURIComponent(periodoGestor) +
-                '&idUsuario=' + encodeURIComponent(sessionStorage.getItem('ID_USUARIO') || '')
+                '&idUsuario=' + encodeURIComponent(sessionStorage.getItem('ID_USUARIO') || '') +
+                // root escolhe a empresa; os demais perfis o back já descobre pelo usuário
+                (window.SG && SG.perfil === 'root' && SG.empresa.codigo
+                    ? '&empresaId=' + encodeURIComponent(SG.empresa.codigo)
+                    : '')
             );
 
             let dados = {};

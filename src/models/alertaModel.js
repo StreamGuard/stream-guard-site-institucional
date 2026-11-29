@@ -643,9 +643,24 @@ async function obterDashboard(chavePeriodo, filtros) {
         return alerta.categoriaStatus === "done";
     }));
 
+    var empresaDoJira = null;
+
+    criadosTodos.concat(abertosTodos, resolvidosTodos).some(function (alerta) {
+        if (alerta.empresa) {
+            empresaDoJira = alerta.empresa;
+            return true;
+        }
+        return false;
+    });
+
+    if (!empresaDoJira && filtros.empresa) {
+        empresaDoJira = nomeDoRotulo(filtros.empresa, "emp-");
+    }
+
     return {
         periodo: chavePeriodo,
         projeto: projeto,
+        empresa: empresaDoJira,
         truncado: Boolean(resultados[0].truncado),
         abertos: abertos.length,
         variacaoAbertos: abertos.length - abertosNoInicioDoDia,
