@@ -501,3 +501,38 @@
   color: var(--verde);
   font-weight: 600;
 }
+
+.btn-resolver {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--verde);
+  background: rgba(45, 226, 192, 0.08);
+  color: var(--verde);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-resolver .sg-ic {
+  width: 13px;
+  height: 13px;
+}
+
+.btn-resolver:hover {
+  background: rgba(45, 226, 192, 0.18);
+}
+
+.btn-resolver:focus-visible {
+  outline: 2px solid var(--verde);
+  outline-offset: 2px;
+}
+
+.btn-resolver:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
