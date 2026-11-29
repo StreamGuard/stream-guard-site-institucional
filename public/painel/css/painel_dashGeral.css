@@ -492,8 +492,12 @@
 
 .dash-semanal .servidores-atuais {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 430px), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
     gap: 16px;
+    max-height: min(68vh, 760px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 2px 8px 2px 2px;
 }
 
 .dash-semanal .servidor-atual {
@@ -512,17 +516,22 @@
     font: inherit;
 }
 
-.dash-semanal .servidor-atual.critico {
+.dash-semanal .servidor-atual.critico,
+.dash-semanal .servidor-atual.pico {
     --estado: #ff8799;
+    border-color: #8e3c4e;
+    background: #24151f;
 }
 
 .dash-semanal .servidor-atual.incompleto,
 .dash-semanal .servidor-atual.sem-dados {
-    --estado: #f5c365;
+    --estado: #a8adc7;
 }
 
 .dash-semanal .servidor-atual.normal {
     --estado: #45d6ad;
+    border-color: #27765c;
+    background: #10241f;
 }
 
 .dash-semanal .servidor-plataforma {
@@ -578,45 +587,95 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
+    min-width: 0;
+    width: 100%;
 }
 
 .dash-semanal .indicador-componente {
+    box-sizing: border-box;
     display: grid;
     align-content: start;
-    gap: 6px;
+    gap: 10px;
     min-width: 0;
-    padding: 12px 10px;
-    border: 1px solid var(--borda);
-    border-top: 2px solid #69708c;
-    border-radius: 7px;
-    background: var(--painel-2);
-    color: var(--sg-secundario);
-    font-size: 10px;
-}
-
-.dash-semanal .indicador-componente:nth-child(1) { border-top-color: var(--cpu); }
-.dash-semanal .indicador-componente:nth-child(2) { border-top-color: var(--ram); }
-.dash-semanal .indicador-componente:nth-child(3) { border-top-color: var(--disco); }
-.dash-semanal .indicador-componente strong {
-    color: var(--texto);
-    font-size: 23px;
-    font-variant-numeric: tabular-nums;
-}
-
-.dash-semanal .indicador-componente.critico { border-color: #713d4b; border-top-color: #ff8799; }
-.dash-semanal .indicador-componente.critico strong { color: #ff8799; }
-.dash-semanal .indicador-componente.sem-dados,
-.dash-semanal .indicador-componente.sem-limite { border-top-color: #f5c365; }
-
-.dash-semanal .resumo-servidor {
-    color: var(--estado);
+    width: 100%;
+    padding: 14px 10px;
+    overflow: hidden;
+    border: 1px solid #505268;
+    border-radius: 8px;
+    background: #222334;
+    color: #d0d3e0;
     font-size: 12px;
-    line-height: 1.6;
+}
+
+.dash-semanal .indicador-componente.normal {
+    border-color: #2b9b72;
+    background: #134d39;
+    color: #c6f9e1;
+}
+
+.dash-semanal .indicador-componente.elevado,
+.dash-semanal .indicador-componente.pico {
+    border-color: #e35f74;
+    background: #641e32;
+    color: #ffe0e6;
+}
+
+.dash-semanal .indicador-componente strong {
+    color: #fff;
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    font-size: clamp(18px, 1.7vw, 28px);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+
+.dash-semanal .componente-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dash-semanal .estado-componente {
+    font-weight: 600;
+}
+
+.dash-semanal .indicador-componente small {
+    line-height: 1.5;
+}
+
+.dash-semanal .indicador-componente progress {
+    appearance: none;
+    width: 100%;
+    height: 6px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 4px;
+    background: #0005;
+    accent-color: currentColor;
+}
+
+.dash-semanal .indicador-componente progress::-webkit-progress-bar {
+    background: #0005;
+}
+
+.dash-semanal .indicador-componente progress::-webkit-progress-value {
+    background: currentColor;
+}
+
+.dash-semanal .indicador-componente progress::-moz-progress-bar {
+    background: currentColor;
 }
 
 .dash-semanal .resumo-servidor {
     color: #bdc2d9;
     font-size: 11px;
+    line-height: 1.6;
 }
 
 .dash-semanal .filtro-monitoramento {
@@ -703,14 +762,14 @@
 
 .dash-semanal .resumo-operacional {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 12px;
 }
 
 .dash-semanal .kpi-saude {
     display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px 12px;
+    grid-template-columns: 1fr;
+    gap: 8px;
     align-items: center;
     padding: 14px 18px;
     border: 1px solid var(--borda);
@@ -719,26 +778,119 @@
     background: var(--painel);
 }
 
+.dash-semanal button.kpi-filtro {
+    width: 100%;
+    color: var(--texto);
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+}
+
+.dash-semanal button.kpi-filtro:hover,
+.dash-semanal button.kpi-filtro:focus-visible,
+.dash-semanal button.kpi-filtro.selecionada {
+    border-color: #45d6ad;
+    outline: none;
+}
+
+.dash-semanal button.kpi-filtro.estado-critico:hover,
+.dash-semanal button.kpi-filtro.estado-critico:focus-visible,
+.dash-semanal button.kpi-filtro.estado-critico.selecionada {
+    border-color: #ff6b7f;
+}
+
 .dash-semanal .kpi-saude > span { color: var(--sg-secundario); font-size: 11px; }
 .dash-semanal .kpi-saude > strong {
-    grid-column: 2;
-    grid-row: 1 / span 2;
     color: var(--texto);
     font-size: 30px;
     font-variant-numeric: tabular-nums;
 }
 
-.dash-semanal .kpi-saude > small,
-.dash-semanal .resumo-atualizacao { color: var(--sg-secundario); font-size: 10px; }
+.dash-semanal .kpi-saude > small { color: var(--sg-secundario); font-size: 11px; line-height: 1.6; }
 .dash-semanal .kpi-saude.estado-critico { border-left-color: #ff6b7f; }
 .dash-semanal .kpi-saude.estado-critico > strong { color: #ff8799; }
 .dash-semanal .kpi-saude.estado-normal { border-left-color: var(--verde); }
 .dash-semanal .kpi-saude.estado-normal > strong { color: var(--verde); }
-.dash-semanal .resumo-atualizacao { grid-column: 1 / -1; margin: 0; text-align: right; }
+
+.dash-semanal button.kpi-alerta {
+    border-color: #813b4a;
+    border-left-color: #ff596f;
+    background: #26151c;
+}
+
+.dash-semanal button.kpi-alerta > strong { color: #ff8799; }
+
+.dash-semanal button.kpi-saudavel {
+    border-color: #27765c;
+    border-left-color: #45d6ad;
+    background: #10241f;
+}
+
+.dash-semanal button.kpi-saudavel > strong { color: #45d6ad; }
+
+.dash-semanal .monitoramento-atual > .titulo-grafico {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 12px;
+}
+
+.dash-semanal .total-servidores-saude {
+    justify-self: center;
+    color: var(--texto);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.dash-semanal .monitoramento-atual > .titulo-grafico .tag {
+    justify-self: end;
+}
+
+@media (max-width: 700px) {
+    .dash-semanal .monitoramento-atual > .titulo-grafico {
+        grid-template-columns: 1fr;
+    }
+
+    .dash-semanal .total-servidores-saude,
+    .dash-semanal .monitoramento-atual > .titulo-grafico .tag {
+        justify-self: start;
+    }
+}
+
+.dash-semanal .kpi-configuracoes {
+    color: var(--texto);
+    text-decoration: none;
+    align-content: space-between;
+}
+
+.dash-semanal .kpi-configuracoes:hover,
+.dash-semanal .kpi-configuracoes:focus-visible {
+    border-color: #45d6ad;
+}
+
+.dash-semanal .limites-componentes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-top: 12px;
+}
+
+.dash-semanal .limites-componentes > span {
+    display: grid;
+    gap: 10px;
+    color: var(--sg-secundario);
+    font-size: 11px;
+}
+
+.dash-semanal .limites-componentes b {
+    color: var(--texto);
+    font-size: 19px;
+    font-weight: 600;
+}
+
 
 @media (max-width: 900px) {
     .dash-semanal .resumo-operacional { grid-template-columns: 1fr; }
-    .dash-semanal .resumo-atualizacao { text-align: left; }
 }
 
 .dash-semanal .monitoramento-atual {
@@ -826,17 +978,139 @@
 
 .dash-semanal .graficos-utilizacao {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
-    gap: 18px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
 }
 
-.dash-semanal .graficos-utilizacao .grafico-card {
+.dash-semanal .grafico-servidor {
     min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    background: var(--painel);
+}
+
+.dash-semanal .grafico-servidor-cabecalho {
+    margin-bottom: 16px;
+}
+
+.dash-semanal .grafico-servidor-cabecalho h3 {
+    margin: 4px 0;
+    color: var(--texto);
+    font-size: 18px;
+}
+
+.dash-semanal .grafico-servidor-cabecalho p {
+    margin: 0;
+    color: var(--sg-secundario);
+    font-size: 12px;
+}
+
+.dash-semanal .graficos-servidor {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 16px;
+}
+
+.dash-semanal .graficos-servidor .grafico-card {
+    min-width: 0;
+    padding: 16px;
+}
+
+.dash-semanal .graficos-servidor .grafico-card h4 {
+    margin: 4px 0;
+    color: var(--texto);
+    font-size: 14px;
+}
+
+/* Estilos dos gráficos da visão de rede por servidor. */
+.dash-semanal .monitoramento-rede {
+    display: grid;
+    gap: 16px;
+    padding: 22px;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    background: var(--painel);
+}
+
+.dash-semanal .monitoramento-rede[hidden] {
+    display: none;
+}
+
+.dash-semanal .graficos-rede {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.dash-semanal .grafico-rede-servidor {
+    min-width: 0;
+    padding: 18px;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    background: #111120;
+}
+
+.dash-semanal .grafico-rede-servidor .titulo-grafico {
+    align-items: flex-start;
+    margin-bottom: 8px;
+}
+
+.dash-semanal .grafico-rede-servidor h4 {
+    margin: 4px 0;
+    color: var(--texto);
+    font-size: 16px;
+}
+
+.dash-semanal .grafico-rede-servidor .titulo-grafico p {
+    margin: 0;
+    color: var(--sg-secundario);
+    font-size: 11px;
+}
+
+.dash-semanal .legenda-rede {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #c5c9dc;
+    font-size: 11px;
+}
+
+.dash-semanal .marca-perda {
+    width: 3px;
+    height: 16px;
+    background: #ff5e73;
+}
+
+.dash-semanal .grafico-rede-container {
+    height: 280px;
+    margin-top: 12px;
+}
+
+@media (max-width: 600px) {
+    .dash-semanal .monitoramento-rede {
+        padding: 16px 12px;
+    }
+
+    .dash-semanal .graficos-rede {
+        grid-template-columns: 1fr;
+    }
+
+    .dash-semanal .grafico-rede-servidor {
+        padding: 12px;
+    }
+
+    .dash-semanal .grafico-rede-container {
+        height: 260px;
+    }
 }
 
 @media (max-width: 1000px) {
-    .dash-semanal .graficos-utilizacao {
+    .dash-semanal .graficos-servidor {
+        grid-template-columns: 1fr;
+    }
+    .dash-semanal .graficos-rede {
         grid-template-columns: 1fr;
     }
 }
@@ -844,5 +1118,15 @@
 @media (max-width: 800px) {
     .dash-semanal .troca-visao {
         flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 600px) {
+    .dash-semanal .grafico-servidor {
+        padding: 12px;
+    }
+
+    .dash-semanal .graficos-servidor .grafico-card {
+        padding: 12px;
     }
 }
