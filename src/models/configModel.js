@@ -133,6 +133,7 @@ function listarMetricas(idEmpresa) {
             m.nome,
             m.unidade,
             m.tipo AS tipo_metrica,
+            eq.hostname AS servidor,
             c.tipo AS tipo_componente,
             cm.id_config_metrica,
             cm.intervalo_coleta AS intervalo,
@@ -271,7 +272,7 @@ async function editarMetrica(idMetrica, nome, unidade, intervalo, ativa, tipoCom
     // 3. Só mexe no componente se o tipo realmente mudou.
     //    A métrica e o config_metrica precisam mudar JUNTOS, senão o JOIN da listagem
     //    deixa de casar e a métrica "some" da tela.
-    if (tipoComponente && tipoComponente !== atual[0].tipo_atual) {
+    if (tipoComponente && tipoComponente.toUpperCase() !== atual[0].tipo_atual.toUpperCase()) {
         var idComponente = await obterOuCriarComponente(tipoComponente);
         var novoEC = await obterOuCriarVinculo(atual[0].idEquipamento, idComponente);
 
@@ -292,6 +293,32 @@ async function editarMetrica(idMetrica, nome, unidade, intervalo, ativa, tipoCom
         SET intervalo_coleta = ${intervalo}, habilitado = ${ativa ? 1 : 0}
         WHERE fk_metrica = ${idMetrica} AND fk_equipamento_componente = ${idEC};
     `);
+}
+
+function configurarLimitePerdaPacotes(idEmpresa, idConfiguracao, limite) {
+    return database.transacao(async function (consultar) {
+        var [configuracao] = await consultar(`
+            SELECT cm.limite_minimo
+            FROM config_metrica cm
+            JOIN equipamento_componente ec ON ec.id_equipamento_componente = cm.fk_equipamento_componente
+            JOIN equipamentos eq ON eq.id_equipamentos = ec.fk_equipamento
+            JOIN componente c ON c.id_componente = ec.fk_componente
+            JOIN metrica m ON m.id_metrica = cm.fk_metrica AND m.fk_componente = c.id_componente
+            WHERE cm.id_config_metrica = ? AND eq.fk_empresa = ?
+                AND c.tipo = 'REDE' AND m.tipo = 'PERDA_PACOTES' AND m.unidade = '%'
+            FOR UPDATE
+        `, [idConfiguracao, idEmpresa]);
+
+        if (!configuracao) return false;
+        if (limite !== null && configuracao.limite_minimo !== null && limite < Number(configuracao.limite_minimo)) {
+            throw erroNegocio("LIMITE_INVALIDO", "O limite máximo não pode ser menor que o mínimo já configurado.");
+        }
+
+        await consultar(`
+            UPDATE config_metrica SET limite_maximo = ? WHERE id_config_metrica = ?
+        `, [limite, idConfiguracao]);
+        return true;
+    });
 }
 
 async function excluirMetrica(idMetrica, idEquipamentoComponente) {
@@ -490,6 +517,7 @@ module.exports = {
     excluirFuncionario,
     listarMetricas,
     cadastrarMetrica,
+    configurarLimitePerdaPacotes,
     editarMetrica,
     excluirMetrica,
     salvarTodasMetricas,

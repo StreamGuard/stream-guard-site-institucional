@@ -7,7 +7,8 @@ const METRICAS = {
     USO_RAM: ["RAM", "%"], RAM_DISPONIVEL: ["RAM", "bytes"],
     USO_DISCO: ["DISCO", "%"], TAXA_LEITURA_DISCO: ["DISCO", "bytes/s"],
     TAXA_ESCRITA_DISCO: ["DISCO", "bytes/s"],
-    TAXA_ENVIO_REDE: ["REDE", "bytes/s"], TAXA_RECEBIMENTO_REDE: ["REDE", "bytes/s"]
+    TAXA_ENVIO_REDE: ["REDE", "bytes/s"], TAXA_RECEBIMENTO_REDE: ["REDE", "bytes/s"],
+    PERDA_PACOTES: ["REDE", "%"]
 };
 
 function erro(mensagem, status = 409) {
@@ -75,8 +76,9 @@ async function metrica(dados) {
                 JOIN equipamentos e ON e.id_equipamentos = ec.fk_equipamento
                 WHERE e.fk_empresa = ? AND cm.fk_metrica = ?`, [dados.empresa_id, id]);
             if (modelos.length > 1) throw erro("Existem configurações diferentes para esta métrica na empresa; configure o novo servidor no painel.");
-            // Sem referência na empresa: mantém a coleta a cada 5 s, sem inventar limites.
-            const config = modelos[0] || { habilitado: 1, intervalo_coleta: 5, limite_minimo: null, limite_maximo: null };
+            // Quatro sondas levam mais tempo que uma leitura local; evita atrasar a captura a cada 5 s.
+            const intervaloPadrao = dados.tipo === "PERDA_PACOTES" ? 60 : 5;
+            const config = modelos[0] || { habilitado: 1, intervalo_coleta: intervaloPadrao, limite_minimo: null, limite_maximo: null };
             await consultar(`INSERT INTO config_metrica (fk_equipamento_componente, fk_metrica,
                 habilitado, intervalo_coleta, limite_minimo, limite_maximo) VALUES (?, ?, ?, ?, ?, ?)`,
             [vinculo.id_equipamento_componente, id, config.habilitado, config.intervalo_coleta, config.limite_minimo, config.limite_maximo]);

@@ -9,7 +9,8 @@ const TIPOS_GRAFICO = {
 
 const TIPOS_REDE = {
     TAXA_ENVIO_REDE: "EnvioRede",
-    TAXA_RECEBIMENTO_REDE: "RecebimentoRede"
+    TAXA_RECEBIMENTO_REDE: "RecebimentoRede",
+    PERDA_PACOTES: "PerdaPacotes"
 };
 
 // Relaciona os nomes gravados nos CSVs Gold aos nomes usados nos gráficos.
@@ -73,13 +74,18 @@ function prepararServidores(linhasBanco) {
 
         const tipoComponente = String(linha.componente || "").toUpperCase();
         const componente = tipoComponente === "ARMAZENAMENTO" ? "Disco" : tipoComponente;
+        if (tipoComponente === "REDE" && linha.tipo_metrica === "PERDA_PACOTES" && Number(linha.habilitado) === 1) {
+            servidor.limites.PerdaPacotes = { maximo: numero(linha.limite_maximo) };
+        }
         if (!TIPOS_GRAFICO["USO_" + componente.toUpperCase()] || !linha.tipo_metrica) continue;
-        if (String(linha.tipo_metrica).toLowerCase() !== "uso" || Number(linha.habilitado) !== 1) continue;
+        const tipoMetrica = String(linha.tipo_metrica).toUpperCase();
+        const tipoEsperado = "USO_" + componente.toUpperCase();
+        if ((tipoMetrica !== "USO" && tipoMetrica !== tipoEsperado) || Number(linha.habilitado) !== 1) continue;
 
         servidor.limites[componente] = {
             minimo: numero(linha.limite_minimo),
             maximo: numero(linha.limite_maximo),
-            intervaloColetaMinutos: numero(linha.intervalo_coleta)
+            intervaloColetaSegundos: numero(linha.intervalo_coleta)
         };
     }
 
@@ -95,6 +101,8 @@ function prepararMetricas(linhasGold) {
         const metrica = {
             servidorId: Number(linha.servidor_id),
             inicio: String(linha.inicio_periodo || "").trim(),
+            primeiraAmostra: String(linha.primeira_amostra || "").trim() || null,
+            ultimaAmostra: String(linha.ultima_amostra || "").trim() || null,
             tipo: TIPOS_METRICA_GOLD[String(linha.tipo || "").toUpperCase()],
             unidade: linha.unidade,
             amostras: Math.max(0, numero(linha.quantidade_amostras) || 0),
@@ -127,6 +135,9 @@ function agregarPorChave(medicoes, chaveDaMetrica) {
             gruposPorId.set(chave.id, grupo);
         }
 
+        if (metrica.maximo !== null && (grupo.maximo == null || metrica.maximo > grupo.maximo)) {
+            grupo.maximo = metrica.maximo;
+        }
         grupo.total += metrica.media * metrica.amostras;
         grupo.amostras += metrica.amostras;
         grupo.servidores.add(metrica.servidorId);
@@ -177,7 +188,7 @@ function montarResposta(empresa, servidores, dadosGold) {
         if (servidorCadastrado && Object.values(TIPOS_GRAFICO).includes(metrica.tipo)) {
             metricasRecursos.push(metrica);
         }
-        if (Object.values(TIPOS_REDE).includes(metrica.tipo)) {
+        if (servidorCadastrado && Object.values(TIPOS_REDE).includes(metrica.tipo)) {
             metricasRede.push(metrica);
         }
     }
@@ -200,6 +211,11 @@ function montarResposta(empresa, servidores, dadosGold) {
             if (metrica.servidorId === servidor.id) doServidor.push(metrica);
         }
         servidor.ultimaAmostra = doServidor.at(-1)?.inicio || null;
+        servidor.ultimaMedicao = null;
+        for (const item of doServidor) {
+            const horario = item.ultimaAmostra || item.inicio;
+            if (!servidor.ultimaMedicao || horario > servidor.ultimaMedicao) servidor.ultimaMedicao = horario;
+        }
 
         for (const tipo of Object.values(TIPOS_GRAFICO)) {
             let metrica = null;
@@ -207,16 +223,19 @@ function montarResposta(empresa, servidores, dadosGold) {
                 if (item.tipo === tipo) metrica = item;
             }
             if (!metrica) continue;
+            const limite = servidor.limites[metrica.tipo]?.maximo ?? null;
+            // O pico da janela pode atingir o limite mesmo quando a média fica abaixo.
             servidor.componentes[metrica.tipo] = {
                 media: metrica.media,
                 minimo: metrica.minimo,
                 maximo: metrica.maximo,
                 unidade: metrica.unidade,
                 inicio: metrica.inicio,
-                limite: servidor.limites[metrica.tipo]?.maximo ?? null,
-                acimaDoLimite: servidor.limites[metrica.tipo]?.maximo !== null &&
-                    servidor.limites[metrica.tipo]?.maximo !== undefined &&
-                    metrica.media >= servidor.limites[metrica.tipo].maximo
+                primeiraAmostra: metrica.primeiraAmostra,
+                ultimaAmostra: metrica.ultimaAmostra,
+                amostras: metrica.amostras,
+                limite,
+                acimaDoLimite: limite !== null && (metrica.maximo ?? metrica.media) >= limite
             };
         }
     }
@@ -254,7 +273,9 @@ function montarResposta(empresa, servidores, dadosGold) {
         dia: metrica.inicio.slice(0, 10)
     }));
 
-    const ultimaAmostraRede = metricasRede.at(-1)?.inicio || null;
+    // Usa a última medição de perda, pois as métricas de tráfego podem chegar em horários diferentes.
+    const ultimaPerda = metricasRede.filter(metrica => metrica.tipo === "PerdaPacotes").at(-1);
+    const ultimaAmostraRede = ultimaPerda?.inicio || metricasRede.at(-1)?.inicio || null;
     const tempoUltimaAmostraRede = ultimaAmostraRede
         ? new Date(`${ultimaAmostraRede.replace(" ", "T")}-03:00`).getTime()
         : null;
@@ -267,33 +288,10 @@ function montarResposta(empresa, servidores, dadosGold) {
         }
     }
 
-    const servidoresComRede = [];
-    for (const metrica of metricasRede) {
-        if (!servidoresComRede.includes(metrica.servidorId)) {
-            servidoresComRede.push(metrica.servidorId);
-        }
-    }
+    // Só exibe servidores cadastrados; Gold sem vínculo não deve aparecer como equipamento.
+    const servidoresRede = servidores;
 
-    const servidoresRede = [];
-    for (const id of servidoresComRede) {
-        const cadastrado = servidores.find(servidor => servidor.id === id);
-        servidoresRede.push(cadastrado || {
-            id,
-            nome: `ID Gold ${id}`,
-            cadastroCorrespondente: false
-        });
-    }
-    for (const servidor of servidores) {
-        if (!servidoresComRede.includes(servidor.id)) {
-            servidoresRede.push({
-                id: servidor.id,
-                nome: servidor.nome,
-                cadastroCorrespondente: true
-            });
-        }
-    }
-
-    // Junta envio e recebimento que chegaram em linhas separadas no mesmo servidor e horário.
+    // Junta as métricas de rede que chegaram em linhas separadas no mesmo servidor e horário.
     const redePorAmostra = new Map();
     for (const metrica of janelaRede) {
         const chave = `${metrica.servidorId}|${metrica.inicio}`;
@@ -305,8 +303,11 @@ function montarResposta(empresa, servidores, dadosGold) {
                 inicio: metrica.inicio,
                 envioBytesPorSegundo: null,
                 recebimentoBytesPorSegundo: null,
+                perdaPacotes: null,
+                perdaPacotesMaxima: null,
                 amostrasEnvio: 0,
-                amostrasRecebimento: 0
+                amostrasRecebimento: 0,
+                amostrasPerda: 0
             };
             redePorAmostra.set(chave, amostra);
         }
@@ -315,8 +316,14 @@ function montarResposta(empresa, servidores, dadosGold) {
             amostra.envioBytesPorSegundo = metrica.media;
             amostra.amostrasEnvio = metrica.amostras;
         } else {
-            amostra.recebimentoBytesPorSegundo = metrica.media;
-            amostra.amostrasRecebimento = metrica.amostras;
+            if (metrica.tipo === "RecebimentoRede") {
+                amostra.recebimentoBytesPorSegundo = metrica.media;
+                amostra.amostrasRecebimento = metrica.amostras;
+            } else {
+                amostra.perdaPacotes = metrica.media;
+                amostra.perdaPacotesMaxima = metrica.maximo;
+                amostra.amostrasPerda = metrica.amostras;
+            }
         }
     }
 
@@ -335,6 +342,11 @@ function montarResposta(empresa, servidores, dadosGold) {
             inicio: metrica.inicio,
             tipo: metrica.tipo,
             media: metrica.media,
+            minimo: metrica.minimo,
+            maximo: metrica.maximo,
+            primeiraAmostra: metrica.primeiraAmostra,
+            ultimaAmostra: metrica.ultimaAmostra,
+            amostras: metrica.amostras,
             limite: servidor?.limites[metrica.tipo]?.maximo ?? null
         });
     }
@@ -465,32 +477,6 @@ function csvParaLista(texto) {
     return registros;
 }
 
-async function listarChavesHistoricas(cliente, bucket, idEmpresa) {
-    // Lista os resumos diários da empresa no S3 e seleciona os 28 dias mais recentes.
-    const chaves = [];
-    let token;
-
-    do {
-        const pagina = await cliente.send(new aws.ListObjectsV2Command({
-            Bucket: bucket,
-            Prefix: `gold/${idEmpresa}/historico/`,
-            MaxKeys: 1000,
-            ContinuationToken: token
-        }));
-
-        for (const objeto of pagina.Contents || []) {
-            if (/\/\d{4}-\d{2}-\d{2}\/resumo_metricas\.csv$/.test(objeto.Key)) {
-                chaves.push(objeto.Key);
-            }
-        }
-
-        // O S3 pode dividir a listagem em páginas; o token solicita a página seguinte.
-        token = pagina.IsTruncated ? pagina.NextContinuationToken : undefined;
-    } while (token);
-
-    return chaves.sort().slice(-28);
-}
-
 async function lerCsvGold(cliente, bucket, chave) {
     // Faz GetObject no S3 e converte o conteúdo CSV em uma lista de registros.
     const resposta = await cliente.send(new aws.GetObjectCommand({ Bucket: bucket, Key: chave }));
@@ -508,7 +494,7 @@ async function lerCsvGoldOpcional(cliente, bucket, chave) {
 }
 
 async function buscarMetricasGold(idEmpresa) {
-    // Lê os CSVs atuais e históricos da empresa no S3 para montar as séries da dashboard.
+    // Usa o arquivo atual para monitoramento e rede e o resumo de seis horas para o histórico.
     const bucket = process.env.BUCKET_GOLD;
     if (!bucket) throw new Error("BUCKET_GOLD não foi configurado.");
 
@@ -525,27 +511,7 @@ async function buscarMetricasGold(idEmpresa) {
             bucket,
             `gold/${idEmpresa}/atual/resumo_metricas_6h.csv`
         );
-
-        const chaves = await listarChavesHistoricas(cliente, bucket, idEmpresa);
-        const linhas = [];
-
-        for (let i = 0; i < chaves.length; i += 5) {
-            const lote = chaves.slice(i, i + 5);
-            const leituras = [];
-            for (const chave of lote) {
-                leituras.push(lerCsvGold(cliente, bucket, chave));
-            }
-
-            // Aguarda até cinco arquivos em paralelo antes de iniciar o próximo grupo.
-            const resultados = await Promise.all(leituras);
-            for (const registros of resultados) {
-                for (const registro of registros) {
-                    linhas.push(registro);
-                }
-            }
-        }
-
-        return { atual: atuais, resumo6h, historico: linhas };
+        return { atual: atuais, resumo6h, historico: [] };
     } finally {
         cliente.destroy();
     }

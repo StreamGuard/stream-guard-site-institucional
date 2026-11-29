@@ -330,6 +330,27 @@ async function editarMetrica(req, res) {
     }
 }
 
+async function configurarLimitePerdaPacotes(req, res) {
+    var idEmpresa = Number(req.body.idEmpresa);
+    var idConfiguracao = Number(req.params.idConfiguracao);
+    if (!idValido(idEmpresa) || !idValido(idConfiguracao) || req.body.limiteMaximo === undefined) {
+        return res.status(400).json({ mensagem: "Informe a configuração e o limite de perda de pacotes." });
+    }
+
+    var limites = validarLimites(req.body.limiteMaximo, null, "%");
+    if (limites.mensagem) return res.status(400).json({ mensagem: limites.mensagem });
+
+    try {
+        var atualizada = await configModel.configurarLimitePerdaPacotes(idEmpresa, idConfiguracao, limites.maximo);
+        if (!atualizada) return res.status(404).json({ mensagem: "Configuração de perda de pacotes não encontrada." });
+        return res.status(200).json({ mensagem: "Limite atualizado com sucesso." });
+    } catch (erro) {
+        if (erro.code === "LIMITE_INVALIDO") return res.status(400).json({ mensagem: erro.message });
+        console.error("Erro ao configurar limite de perda de pacotes:", erro);
+        return res.status(500).json({ mensagem: "Erro ao atualizar limite de perda de pacotes." });
+    }
+}
+
 async function excluirMetrica(req, res) {
     var idMetrica = Number(req.params.idMetrica);
     var idEquipamentoComponente = req.body && req.body.idEquipamentoComponente ? Number(req.body.idEquipamentoComponente) : null;
@@ -377,6 +398,7 @@ module.exports = {
     excluirFuncionario,
     listarMetricas,
     cadastrarMetrica,
+    configurarLimitePerdaPacotes,
     editarMetrica,
     excluirMetrica,
     salvarTodasMetricas,
