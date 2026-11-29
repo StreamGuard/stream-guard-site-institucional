@@ -1310,7 +1310,7 @@
 }
 
 
-/*NAVEGAÇÃO GERENCIAL*/   
+/*NAVEGAÇÃO GERENCIAL*/
 
 
 .painel-gerencial .navegacao-gerencial {
@@ -1371,7 +1371,7 @@
 
 
 
-.painel-gerencial > .barra-filtros {
+.painel-gerencial>.barra-filtros {
     margin-top: 10px;
     margin-bottom: 22px;
 }
@@ -1402,6 +1402,196 @@
     border-top: 1px solid var(--border);
 }
 
+
+/* ==========================================
+   ORÇAMENTO E PREVISÃO FINANCEIRA
+   ========================================== */
+
+.painel-gerencial .painel-orcamento {
+    margin-top: 14px;
+    padding: 20px;
+}
+
+.painel-gerencial .painel-orcamento h3 {
+    font-size: 15px;
+    margin-bottom: 8px;
+}
+
+.painel-gerencial .descricao-orcamento {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 8px;
+}
+
+.painel-gerencial .campos-orcamento {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.painel-gerencial .campos-orcamento label {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.painel-gerencial .campos-orcamento input {
+    background: #23233e;
+    border: 1px solid #41415f;
+    border-radius: 7px;
+    color: var(--text);
+    padding: 10px;
+    width: 100%;
+    min-width: 0;
+}
+
+.painel-gerencial .indicadores-orcamento {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.painel-gerencial .indicadores-orcamento div {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.painel-gerencial .indicadores-orcamento small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.painel-gerencial .indicadores-orcamento strong {
+    font-size: 17px;
+}
+
+.painel-gerencial #orcamentoProgresso {
+    width: 100%;
+    height: 12px;
+    margin-top: 15px;
+    accent-color: var(--mint);
+}
+
+.painel-gerencial #orcamentoSituacao {
+    font-size: 11px;
+    font-weight: 700;
+    margin-top: 8px;
+}
+
+.painel-gerencial .titulo-previsao {
+    margin-top: 28px;
+}
+
+.painel-gerencial .previsao-mensal {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.painel-gerencial .mes-projetado {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.painel-gerencial .mes-projetado span {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+.painel-gerencial .mes-projetado strong {
+    color: var(--mint);
+    font-size: 16px;
+}
+
+.painel-gerencial .mes-projetado small {
+    color: var(--orange);
+    font-size: 10px;
+}
+
+@media (max-width: 768px) {
+
+    .painel-gerencial .campos-orcamento,
+    .painel-gerencial .indicadores-orcamento,
+    .painel-gerencial .previsao-mensal {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================
+   CUSTOS E INSIGHTS FINANCEIROS
+   ========================================== */
+
+.painel-gerencial #custosComponentes,
+.painel-gerencial #financeiroComponentes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.painel-gerencial .item-financeiro {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.painel-gerencial .item-financeiro strong {
+    color: var(--mint);
+    font-size: 15px;
+}
+
+.painel-gerencial .item-financeiro span {
+    color: var(--text);
+    font-size: 12px;
+}
+
+.painel-gerencial .item-financeiro small {
+    color: var(--orange);
+    font-size: 11px;
+}
+
+.painel-gerencial #insightsFinanceiros,
+.painel-gerencial #financeiroInsights {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.painel-gerencial .insight-financeiro {
+    background: #21213c;
+    border: 1px solid #363657;
+    border-left: 3px solid var(--mint);
+    border-radius: 8px;
+    padding: 14px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+@media (max-width: 768px) {
+
+    .painel-gerencial #custosComponentes,
+    .painel-gerencial #financeiroComponentes {
+        grid-template-columns: 1fr;
+    }
+}
 
 
 @media print {
@@ -1456,6 +1646,11 @@
 }
 
 @media (max-width:600px) {
+    body[data-pagina="dashIndividual"] .topo-direita .demo-perfil {
+        flex: 0 0 auto;
+        white-space: nowrap
+    }
+
     .painel-gerencial {
         padding: 15px 13px 38px
     }
@@ -1641,5 +1836,839 @@
     .painel-gerencial h2,
     .painel-gerencial h3 {
         color: #111 !important
+    }
+}
+
+/* ==========================================
+   FILTRO DE PERÍODOS DO DATA LAKE
+   ========================================== */
+
+.painel-gerencial #rotuloPeriodoGestor {
+    font-size: 9.6px;
+    color: var(--faint);
+    letter-spacing: 1px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
+.painel-gerencial .grupo-periodo-gerencial {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 3px;
+}
+
+.painel-gerencial .botao-periodo {
+    border: 1px solid #383855;
+    border-radius: 7px;
+    background: #20203d;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 750;
+    padding: 8px 11px;
+    min-height: 34px;
+    transition: background .15s, color .15s, border-color .15s;
+}
+
+.painel-gerencial .botao-periodo:hover {
+    border-color: var(--mint);
+    color: var(--text);
+}
+
+.painel-gerencial .botao-periodo.ativo,
+.painel-gerencial .botao-periodo[aria-pressed="true"] {
+    color: #072b26;
+    background: var(--mint);
+    border-color: var(--mint);
+}
+
+.painel-gerencial #statusPeriodoGestor {
+    max-width: 340px;
+    font-size: 10px;
+    line-height: 1.45;
+    color: var(--muted);
+    margin: 6px 0 0;
+    overflow-wrap: anywhere;
+}
+
+/* ==========================================
+   CONFIGURAÇÃO E RETORNO DA API FINANCEIRA
+   ========================================== */
+
+.painel-gerencial .painel-orcamento {
+    min-width: 0;
+}
+
+.painel-gerencial .painel-orcamento>.titulo-previsao {
+    padding-top: 4px;
+    border-top: 1px solid var(--border);
+}
+
+.painel-gerencial .campos-orcamento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.painel-gerencial .campos-orcamento input:focus {
+    border-color: var(--mint);
+}
+
+.painel-gerencial .campos-orcamento input:read-only,
+.painel-gerencial .grade-premissas input:read-only {
+    opacity: .78;
+    cursor: not-allowed;
+}
+
+.painel-gerencial #custosComponentes,
+.painel-gerencial #financeiroComponentes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.painel-gerencial .item-financeiro {
+    border-left: 3px solid var(--mint);
+}
+
+.painel-gerencial .item-financeiro:nth-child(2) {
+    border-left-color: var(--purple);
+}
+
+.painel-gerencial .item-financeiro:nth-child(3) {
+    border-left-color: var(--blue);
+}
+
+.painel-gerencial .item-financeiro:nth-child(4) {
+    border-left-color: var(--orange);
+}
+
+.painel-gerencial #insightsFinanceiros,
+.painel-gerencial #financeiroInsights {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.painel-gerencial .insight-financeiro {
+    border-left-color: var(--orange);
+    overflow-wrap: anywhere;
+}
+
+.painel-gerencial #statusFinanceiro {
+    padding: 9px 11px;
+    margin-top: 12px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--muted);
+    font-size: 11px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 768px) {
+
+    .painel-gerencial #custosComponentes,
+    .painel-gerencial #financeiroComponentes {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .painel-gerencial .grupo-periodo-gerencial {
+        gap: 6px;
+    }
+
+    .painel-gerencial .botao-periodo {
+        flex: 1 1 auto;
+    }
+
+    .painel-gerencial .campos-orcamento {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+
+    .painel-gerencial .item-financeiro,
+    .painel-gerencial .insight-financeiro,
+    .painel-gerencial .mes-projetado,
+    .painel-gerencial #statusFinanceiro {
+        color: #111 !important;
+        background: #fff !important;
+        border-color: #aaa !important;
+        break-inside: avoid;
+    }
+
+    .painel-gerencial .item-financeiro strong,
+    .painel-gerencial .item-financeiro span,
+    .painel-gerencial .item-financeiro small,
+    .painel-gerencial .mes-projetado strong,
+    .painel-gerencial .mes-projetado span {
+        color: #111 !important;
+    }
+
+    .painel-gerencial #statusFinanceiro {
+        display: none !important;
+    }
+
+    .painel-gerencial .painel-orcamento,
+    .painel-gerencial .painel-projecoes {
+        break-inside: auto;
+    }
+}
+
+/* ==========================================
+   CONFIGURAÇÕES FINANCEIRAS AVANÇADAS
+   ========================================== */
+
+.painel-gerencial .configuracoes-avancadas {
+    margin-top: 24px;
+    padding: 16px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.painel-gerencial .configuracoes-avancadas summary {
+    cursor: pointer;
+    color: var(--mint);
+    font-size: 13px;
+    font-weight: 700;
+    list-style-position: inside;
+}
+
+.painel-gerencial .configuracoes-avancadas summary:hover {
+    color: var(--text);
+}
+
+.painel-gerencial .configuracoes-avancadas .descricao-orcamento {
+    margin-top: 14px;
+    line-height: 1.6;
+}
+
+.painel-gerencial .configuracoes-avancadas .campos-orcamento {
+    margin-top: 16px;
+}
+
+/* ==========================================
+   REFORMAT - ORGANIZAÇÃO FINANCEIRA
+   ========================================== */
+
+.painel-gerencial .detalhamento-financeiro {
+    margin-top: 20px;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--panel2);
+}
+
+.painel-gerencial .detalhamento-financeiro summary {
+    cursor: pointer;
+    color: var(--mint);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.painel-gerencial .detalhamento-financeiro[open] summary {
+    margin-bottom: 16px;
+}
+
+.painel-gerencial .detalhamento-financeiro .painel-projecoes {
+    margin-top: 12px;
+}
+
+/* ==========================================
+   REFORMAT - LEGIBILIDADE
+   ========================================== */
+
+.painel-gerencial .descricao-orcamento {
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+.painel-gerencial .observacao-indicador {
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.painel-gerencial .decisao p {
+    font-size: 12.5px;
+    line-height: 1.7;
+}
+
+.painel-gerencial .controle p {
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.painel-gerencial .campos-orcamento label {
+    font-size: 12px;
+}
+
+/* ==========================================
+   REFORMAT - TIPOGRAFIA E LEGIBILIDADE
+   ========================================== */
+
+@media screen {
+
+    /* CONFIGURAÇÕES GERAIS */
+
+    .painel-gerencial {
+        font-size: 16px;
+        line-height: 1.6;
+
+        --muted: #b8b8ce;
+        --faint: #a0a0bb;
+    }
+
+
+    /* CABEÇALHO */
+
+    .painel-gerencial .cabecalho-pagina h1 {
+        font-size: 32px;
+        line-height: 1.25;
+    }
+
+    .painel-gerencial .cabecalho-pagina p {
+        font-size: 15px;
+        line-height: 1.6;
+    }
+
+    .painel-gerencial .rotulo-superior {
+        font-size: 12px;
+    }
+
+
+    /* TÍTULOS DAS SEÇÕES */
+
+    .painel-gerencial .titulo-secao h2 {
+        font-size: 22px;
+        line-height: 1.3;
+    }
+
+    .painel-gerencial .titulo-secao p {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .painel-gerencial .dica-secao {
+        font-size: 13px;
+    }
+
+
+    /* NAVEGAÇÃO E BOTÕES */
+
+    .painel-gerencial .aba-gerencial,
+    .painel-gerencial .botao,
+    .painel-gerencial .botao-periodo {
+        font-size: 14px;
+        min-height: 42px;
+    }
+
+    .painel-gerencial .acao-inline {
+        font-size: 14px;
+        padding: 10px 14px;
+    }
+
+
+    /* FILTRO DE PERÍODO */
+
+    .painel-gerencial #rotuloPeriodoGestor {
+        font-size: 13px;
+    }
+
+    .painel-gerencial #statusPeriodoGestor {
+        font-size: 13px;
+        line-height: 1.6;
+        max-width: 450px;
+    }
+
+    .painel-gerencial .informacao-filtro {
+        font-size: 13px;
+    }
+
+    .painel-gerencial .etiqueta-demo {
+        font-size: 12px;
+    }
+
+
+    /* KPIs GERENCIAIS */
+
+    .painel-gerencial .cartao-indicador {
+        padding: 22px;
+    }
+
+    .painel-gerencial .titulo-indicador {
+        font-size: 14px;
+        line-height: 1.5;
+        gap: 10px;
+    }
+
+    .painel-gerencial .cartao-indicador strong {
+        font-size: 32px;
+        line-height: 1.25;
+        overflow-wrap: anywhere;
+    }
+
+    .painel-gerencial .cartao-indicador strong small {
+        font-size: 15px;
+    }
+
+    .painel-gerencial .observacao-indicador {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+
+    /* RESUMO GERENCIAL */
+
+    .painel-gerencial .aviso b {
+        font-size: 16px;
+    }
+
+    .painel-gerencial .aviso p {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .painel-gerencial .aviso a {
+        font-size: 14px;
+    }
+
+
+    /* INSIGHTS E DECISÕES */
+
+    .painel-gerencial .decisao {
+        padding: 20px;
+        gap: 14px;
+    }
+
+    .painel-gerencial .cabecalho-decisao {
+        flex-wrap: wrap;
+    }
+
+    .painel-gerencial .cabecalho-decisao h3 {
+        font-size: 18px;
+        line-height: 1.4;
+    }
+
+    .painel-gerencial .etiqueta-decisao {
+        font-size: 12px;
+        line-height: 1.4;
+        white-space: normal;
+    }
+
+    .painel-gerencial .decisao p {
+        font-size: 14px;
+        line-height: 1.7;
+        margin-top: 10px;
+    }
+
+    .painel-gerencial .evidencia {
+        font-size: 14px;
+        line-height: 1.7;
+        padding: 14px;
+    }
+
+    .painel-gerencial .recomendacao {
+        font-size: 14px;
+        line-height: 1.7;
+        margin-top: 14px;
+    }
+
+
+    /* PLANO DE AÇÃO */
+
+    .painel-gerencial .cabecalho-plano h3 {
+        font-size: 18px;
+    }
+
+    .painel-gerencial .dica-plano,
+    .painel-gerencial .plano-vazio,
+    .painel-gerencial .item-plano p,
+    .painel-gerencial .rodape-plano {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .painel-gerencial .item-plano strong {
+        font-size: 15px;
+    }
+
+    .painel-gerencial .contador {
+        font-size: 13px;
+    }
+
+
+    /* SIMULADOR FINANCEIRO */
+
+    .painel-gerencial .formulario-custos h3,
+    .painel-gerencial .painel-orcamento h3,
+    .painel-gerencial .titulo-painel h3 {
+        font-size: 18px;
+    }
+
+    .painel-gerencial .formulario-custos > p,
+    .painel-gerencial .controle p,
+    .painel-gerencial .descricao-orcamento,
+    .painel-gerencial .observacao-calculo {
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .painel-gerencial .cabecalho-controle,
+    .painel-gerencial .campos-orcamento label,
+    .painel-gerencial .grade-premissas label {
+        font-size: 14px;
+    }
+
+    .painel-gerencial .campos-orcamento input,
+    .painel-gerencial .grade-premissas input {
+        font-size: 15px;
+        min-height: 42px;
+    }
+
+    .painel-gerencial .configuracoes-avancadas summary,
+    .painel-gerencial .detalhamento-financeiro summary,
+    .painel-gerencial details.premissas summary {
+        font-size: 15px;
+    }
+
+
+    /* RESULTADOS FINANCEIROS */
+
+    .painel-gerencial .custo-total {
+        font-size: 36px;
+    }
+
+    .painel-gerencial .subcartao-custo label,
+    .painel-gerencial .subcartao-custo small,
+    .painel-gerencial .linha-custo {
+        font-size: 14px;
+    }
+
+    .painel-gerencial .item-financeiro {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .painel-gerencial .insight-financeiro {
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .painel-gerencial #statusFinanceiro {
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .painel-gerencial #orcamentoSituacao {
+        font-size: 14px;
+    }
+
+    .painel-gerencial .mes-projetado span,
+    .painel-gerencial .mes-projetado small {
+        font-size: 13px;
+    }
+
+    .painel-gerencial .mes-projetado strong {
+        font-size: 19px;
+    }
+
+
+    /* RELATÓRIOS E RODAPÉ */
+
+    .painel-gerencial .painel-relatorio h3 {
+        font-size: 18px;
+    }
+
+    .painel-gerencial .painel-relatorio p,
+    .painel-gerencial .nota-rodape {
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .painel-gerencial .modal p {
+        font-size: 14px;
+    }
+}
+
+
+/* ==========================================
+   REFORMAT - RESPONSIVIDADE
+   ========================================== */
+
+/* Notebooks e telas intermediárias */
+
+@media screen and (max-width: 1280px) {
+
+    .painel-gerencial .visao-geral {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .painel-gerencial .estrutura-decisoes {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* Celulares e telas estreitas */
+
+@media screen and (max-width: 680px) {
+
+    .painel-gerencial .visao-geral {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-gerencial .cartao-indicador strong {
+        font-size: 30px;
+    }
+
+    .painel-gerencial .cabecalho-decisao {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .painel-gerencial .recomendacao {
+        flex-direction: column;
+    }
+
+    .painel-gerencial .destaque-custo {
+        flex-wrap: wrap;
+    }
+
+    .painel-gerencial .cartoes-custos {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* ==========================================
+   REVISÃO DE UX EXECUTIVA
+   ========================================== */
+
+@media screen {
+
+    .painel-gerencial {
+        --muted: #bfc2d6;
+        --faint: #aeb2c8;
+        font-size: 15px;
+        line-height: 1.6;
+    }
+
+    /* Cabeçalho */
+
+    .painel-gerencial .cabecalho-pagina {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .painel-gerencial .titulo-executivo {
+        min-width: 0;
+    }
+
+    .painel-gerencial .cabecalho-pagina h1 {
+        font-size: 25px;
+        font-weight: 750;
+        letter-spacing: -0.5px;
+        line-height: 1.3;
+        margin: 0 0 5px;
+    }
+
+    .painel-gerencial .cabecalho-pagina p {
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+        margin: 0;
+    }
+
+    .painel-gerencial .cabecalho-pagina .acoes {
+        flex-shrink: 0;
+    }
+
+    /* Navegação */
+
+    .painel-gerencial .aba-gerencial {
+        font-size: 14px;
+        font-weight: 650;
+        min-height: 42px;
+        padding: 10px 18px;
+    }
+
+    .painel-gerencial .botao {
+        font-size: 13px;
+        min-height: 38px;
+    }
+
+    /* Indicadores executivos */
+
+    .painel-gerencial .visao-geral {
+        gap: 14px;
+    }
+
+    .painel-gerencial .cartao-indicador {
+        padding: 20px;
+        min-height: 145px;
+    }
+
+    .painel-gerencial .titulo-indicador {
+        font-size: 14px;
+        font-weight: 650;
+        line-height: 1.5;
+        color: #d2d5e5;
+    }
+
+    .painel-gerencial .cartao-indicador strong {
+        font-size: clamp(24px, 2.2vw, 32px);
+        font-weight: 750;
+        margin-top: 14px;
+        line-height: 1.25;
+        letter-spacing: -0.5px;
+    }
+
+    .painel-gerencial .observacao-indicador {
+        font-size: 13px;
+        line-height: 1.5;
+        color: var(--muted);
+        margin-top: 10px;
+    }
+
+    .painel-gerencial #kpiRisk {
+        color: var(--orange);
+    }
+
+    /* Histórico operacional */
+
+    .painel-gerencial .barra-filtros {
+        margin: 18px 0 12px;
+        padding: 15px 18px;
+        align-items: center;
+        gap: 18px;
+    }
+
+    .painel-gerencial #rotuloPeriodoGestor {
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .painel-gerencial .botao-periodo {
+        font-size: 13px;
+        min-height: 38px;
+        padding: 8px 13px;
+    }
+
+    .painel-gerencial #statusPeriodoGestor {
+        color: var(--muted);
+        font-size: 12px;
+        line-height: 1.5;
+        margin-top: 5px;
+        max-width: 520px;
+    }
+
+    .painel-gerencial .informacao-filtro {
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .painel-gerencial .etiqueta-demo {
+        font-size: 11px;
+    }
+
+    /* Avisos e recomendações */
+
+    .painel-gerencial .aviso {
+        padding: 15px 18px;
+        margin-top: 12px;
+        flex-wrap: wrap;
+    }
+
+    .painel-gerencial .aviso b {
+        font-size: 15px;
+    }
+
+    .painel-gerencial .aviso p {
+        font-size: 13px;
+        line-height: 1.5;
+        color: #d2c8bb;
+    }
+
+    .painel-gerencial .aviso a {
+        font-size: 13px;
+    }
+
+    /* Seções financeiras */
+
+    .painel-gerencial .titulo-secao h2 {
+        font-size: 22px;
+        font-weight: 750;
+    }
+
+    .painel-gerencial .titulo-secao p,
+    .painel-gerencial .descricao-orcamento,
+    .painel-gerencial .descricao-projecao,
+    .painel-gerencial .observacao-calculo,
+    .painel-gerencial .controle p,
+    .painel-gerencial .decisao p,
+    .painel-gerencial .painel-relatorio p {
+        font-size: 14px;
+        line-height: 1.6;
+        color: var(--muted);
+    }
+
+    .painel-gerencial .nota-rodape {
+        font-size: 12px;
+        line-height: 1.6;
+        color: var(--muted);
+    }
+
+    .painel-gerencial summary {
+        font-size: 14px;
+    }
+
+    .painel-gerencial .secao {
+        margin-top: 28px;
+    }
+}
+
+/* Notebooks e telas intermediárias */
+
+@media screen and (max-width: 1280px) {
+
+    .painel-gerencial .visao-geral {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Telas estreitas */
+
+@media screen and (max-width: 680px) {
+
+    .painel-gerencial .cabecalho-pagina {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .painel-gerencial .cabecalho-pagina h1 {
+        font-size: 23px;
+    }
+
+    .painel-gerencial .visao-geral {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-gerencial .cartao-indicador {
+        min-height: auto;
+    }
+
+    .painel-gerencial .informacao-filtro {
+        margin-left: 0;
     }
 }
