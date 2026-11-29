@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Análise estatística | Stream Guard</title>
-<link rel="stylesheet" href="./css/painel_base.css">
+    <link rel="stylesheet" href="./css/painel_base.css">
     <link rel="stylesheet" href="./css/painel_leonardo.css">
     <link rel="icon" type="image/png" href="../assets/streamGuard_logo.png">
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -135,9 +135,14 @@
                             <canvas id="graficoHistorico" role="img"
                                 aria-label="Gráfico de histórico de uso de CPU, RAM e disco">
                             </canvas>
+
+                            <p id="avisoHistoricoTodos" class="aviso-grafico-servidor" style="display: none;">
+                                Para analisar melhor o histórico, selecione um servidor.
+                                Na visão “Todos”, as séries se sobrepõem.
+                            </p>
                         </div>
 
-                        <ul class="legenda-grafico" aria-label="Métricas do gráfico">
+                        <ul id="legendaHistorico" class="legenda-grafico" aria-label="Métricas do gráfico">
                             <li>CPU</li>
                             <li>RAM</li>
                             <li>Disco</li>
@@ -214,13 +219,17 @@
                                     <button type="button" class="botao-periodo" data-periodo="30d">30 dias</button>
                                 </div>
                             </div>
-
                         </header>
 
                         <div class="grafico-container">
                             <canvas id="graficoTrafegoRede" role="img"
                                 aria-label="Gráfico de linhas do tráfego de envio e recebimento da rede em MB por segundo">
                             </canvas>
+
+                            <p id="avisoRedeTodos" class="aviso-grafico-servidor" style="display: none;">
+                                Para analisar melhor o tráfego, selecione um servidor.
+                                Na visão “Todos”, as séries se sobrepõem.
+                            </p>
                         </div>
                     </section>
 
@@ -243,8 +252,8 @@
             </main>
         </div>
     </div>
-   <script src="./js/painel_shell.js"></script>
-<script src="./js/painel_analistaGeral.js"></script>
+    <script src="./js/painel_shell.js"></script>
+    <script src="./js/painel_analistaGeral.js"></script>
 
 </body>
 

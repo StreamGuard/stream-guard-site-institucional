@@ -149,7 +149,19 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
 
 
 
+
+
     function atualizarGraficoHistorico(metricas, idSelecionado) {
+
+        var mostrarGrafico = idSelecionado !== "";
+
+        historico.style.display = mostrarGrafico ? "block" : "none";
+        document.getElementById("avisoHistoricoTodos").style.display =
+            mostrarGrafico ? "none" : "flex";
+        document.getElementById("legendaHistorico").style.display =
+            mostrarGrafico ? "flex" : "none";
+
+        if (!mostrarGrafico) return;
         // Define quais tipos de métricas entram neste gráfico.
         var tipos = [
             { tipo: "USO_CPU", nome: "CPU", cor: "#4f8cff" },
@@ -293,6 +305,7 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
         // Substitui os dados do gráfico e pede ao Chart.js para redesenhá-lo.
         graficoHistorico.data.labels = labels;
         graficoHistorico.data.datasets = datasets;
+        graficoHistorico.resize();
         graficoHistorico.update();
     }
 
@@ -435,6 +448,14 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
     });
 
     function atualizarGraficoTrafego(metricas, idSelecionado) {
+
+        var mostrarGrafico = idSelecionado !== "";
+
+        canvasTrafegoRede.style.display = mostrarGrafico ? "block" : "none";
+        document.getElementById("avisoRedeTodos").style.display =
+            mostrarGrafico ? "none" : "flex";
+
+        if (!mostrarGrafico) return;
         // Tipos de rede e cores usados no gráfico.
         var tipos = [
             { tipo: "TAXA_ENVIO_REDE", nome: "Envio", cor: "#2de2c0" },
@@ -546,7 +567,8 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
         // Substitui os dados e redesenha o gráfico.
         graficoTrafegoRede.data.labels = horarios;
         graficoTrafegoRede.data.datasets = datasets;
-        graficoTrafegoRede.update();
+        graficoTrafegoRede.resize();
+graficoTrafegoRede.update();
     }
     let metricasParaRanking = [];
     let metricasHistorico = [];

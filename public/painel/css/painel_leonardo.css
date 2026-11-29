@@ -328,7 +328,18 @@
 .painel-ram-historico {
     grid-area: ram-historico;
 }
-
+.aviso-grafico-servidor {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 24px;
+    align-items: center;
+    justify-content: center;
+    color: var(--texto-suave);
+    line-height: 1.5;
+    text-align: center;
+}
 .painel-ram-servidores .grafico-container,
 .painel-ram-historico .grafico-container {
     height: 190px;
