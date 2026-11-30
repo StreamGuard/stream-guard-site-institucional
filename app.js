@@ -28,6 +28,7 @@ var servidoresRouter = require("./src/routes/servidores")
 var empresasRouter = require("./src/routes/empresas");
 var dashboardGeralRouter = require("./src/routes/dashboardGeral");
 var gestorRouter = require("./src/routes/gestor");
+var capturaRouter = require("./src/routes/captura");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -47,6 +48,7 @@ app.use("/analista_geral",dashboard_analista_geralRouter);
 app.use("/usuarios", usuariosRouter);
 app.use("/servidores", servidoresRouter)
 app.use("/gestor", gestorRouter);
+app.use("/", capturaRouter);
 app.use("/", indexRouter);
 
 

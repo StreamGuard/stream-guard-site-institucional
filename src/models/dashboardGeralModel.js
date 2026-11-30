@@ -154,7 +154,8 @@ function agregarPorChave(medicoes, chaveDaMetrica) {
     return grupos;
 }
 
-// Une os CSVs atual e histórico, mantendo uma linha para cada servidor, período e tipo de métrica.
+// Une os resumos Gold, mantendo uma linha para cada servidor, período e tipo de métrica.
+// A ordem define a prioridade: o arquivo mais recente/granular substitui o anterior.
 function combinarLinhasGold(dadosGold) {
     const linhasPorIdentidade = new Map();
     const inserir = novasLinhas => {
@@ -166,8 +167,35 @@ function combinarLinhasGold(dadosGold) {
     };
 
     inserir(dadosGold.historico);
+    inserir(dadosGold.resumo6h);
+    inserir(dadosGold.resumo1h);
     inserir(dadosGold.atual);
     return Array.from(linhasPorIdentidade.values());
+}
+
+// Escolhe a semana exibida. Se a semana atual ainda não tiver dados (por exemplo,
+// logo após a virada da semana), usa a última semana que possui medições.
+function semanaComDados(baseHistorico) {
+    const semanaAtual = intervaloSemana(dataAtualEmSaoPaulo());
+    const pertence = (metrica, semana) => {
+        const data = metrica.inicio.slice(0, 10);
+        return data >= semana.inicio && data <= semana.fim;
+    };
+    const destaSemana = (baseHistorico || []).filter(metrica => pertence(metrica, semanaAtual));
+
+    if (destaSemana.length || !baseHistorico || !baseHistorico.length) {
+        return { semana: semanaAtual, metricas: destaSemana };
+    }
+
+    const ultimaData = baseHistorico.reduce((maior, metrica) => {
+        return metrica.inicio > maior ? metrica.inicio : maior;
+    }, "").slice(0, 10);
+    const semanaAnterior = intervaloSemana(ultimaData);
+
+    return {
+        semana: semanaAnterior,
+        metricas: baseHistorico.filter(metrica => pertence(metrica, semanaAnterior))
+    };
 }
 
 // Monta a resposta da dashboard com cadastro do banco e medições lidas dos CSVs Gold.
@@ -240,12 +268,9 @@ function montarResposta(empresa, servidores, dadosGold) {
         }
     }
 
-    const semana = intervaloSemana(dataAtualEmSaoPaulo());
-    const destaSemana = [];
-    for (const metrica of baseHistorico) {
-        const data = metrica.inicio.slice(0, 10);
-        if (data >= semana.inicio && data <= semana.fim) destaSemana.push(metrica);
-    }
+    const semanaEscolhida = semanaComDados(baseHistorico);
+    const semana = semanaEscolhida.semana;
+    const destaSemana = semanaEscolhida.metricas;
     // Separa o histórico semanal em faixas de seis horas para o gráfico de utilização.
     const faixas = agregarPorChave(destaSemana, metrica => {
         const hora = Number(metrica.inicio.slice(11, 13));
@@ -494,24 +519,32 @@ async function lerCsvGoldOpcional(cliente, bucket, chave) {
 }
 
 async function buscarMetricasGold(idEmpresa) {
-    // Usa o arquivo atual para monitoramento e rede e o resumo de seis horas para o histórico.
+    // Usa o arquivo atual para monitoramento/rede e os resumos de 1h e 6h
+    // como histórico. O _1h também cobre servidores que já saíram do arquivo atual.
     const bucket = process.env.BUCKET_GOLD;
     if (!bucket) throw new Error("BUCKET_GOLD não foi configurado.");
 
     const cliente = new aws.S3Client({ region: process.env.AWS_REGION || "us-east-1" });
 
     try {
-        const atuais = await lerCsvGoldOpcional(
-            cliente,
-            bucket,
-            `gold/${idEmpresa}/atual/resumo_metricas.csv`
-        );
-        const resumo6h = await lerCsvGoldOpcional(
-            cliente,
-            bucket,
-            `gold/${idEmpresa}/atual/resumo_metricas_6h.csv`
-        );
-        return { atual: atuais, resumo6h, historico: [] };
+        const [atuais, resumo1h, resumo6h] = await Promise.all([
+            lerCsvGoldOpcional(
+                cliente,
+                bucket,
+                `gold/${idEmpresa}/atual/resumo_metricas.csv`
+            ),
+            lerCsvGoldOpcional(
+                cliente,
+                bucket,
+                `gold/${idEmpresa}/atual/resumo_metricas_1h.csv`
+            ),
+            lerCsvGoldOpcional(
+                cliente,
+                bucket,
+                `gold/${idEmpresa}/atual/resumo_metricas_6h.csv`
+            )
+        ]);
+        return { atual: atuais, resumo1h, resumo6h, historico: [] };
     } finally {
         cliente.destroy();
     }

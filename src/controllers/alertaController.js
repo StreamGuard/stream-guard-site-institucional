@@ -25,6 +25,8 @@ module.exports = {
     async dashboard(req, res) {
         var periodo = String(req.query.periodo || "24h");
         var empresa = req.query.empresa ? String(req.query.empresa) : "";
+        var empresaId = req.query.empresaId ? Number(req.query.empresaId) : null;
+        var empresaNome = req.query.empresaNome ? String(req.query.empresaNome).slice(0, 120) : "";
         var servidor = req.query.servidor ? String(req.query.servidor) : "";
 
         if (!alertaModel.periodoValido(periodo)) {
@@ -40,6 +42,12 @@ module.exports = {
             });
         }
 
+        if (empresaId !== null && (!Number.isSafeInteger(empresaId) || empresaId <= 0)) {
+            return res.status(400).json({
+                mensagem: "ID de empresa inválido."
+            });
+        }
+
         if (servidor && !/^srv-[a-z0-9-]+$/.test(servidor)) {
             return res.status(400).json({
                 mensagem: "Servidor inválido. Use o label no formato srv-nome."
@@ -49,6 +57,8 @@ module.exports = {
         try {
             var dados = await alertaModel.obterDashboard(periodo, {
                 empresa: empresa,
+                empresaId: empresaId,
+                empresaNome: empresaNome,
                 servidor: servidor
             });
 

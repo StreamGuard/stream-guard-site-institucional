@@ -21,21 +21,57 @@ function transformarCsv(texto) {
     return dados;
 }
 
-async function lerCsv(nomeArquivo, chaveS3) {
-    var texto;
+// Mantém o caminho configurado (ex.: gold/1/atual/...) e troca apenas a empresa.
+// Assim, cada empresa consulta os próprios arquivos Gold.
+function chaveS3DaEmpresa(idEmpresa, chaveConfigurada, nomeArquivo) {
+    var partes = String(chaveConfigurada || "").split("/");
+    var indiceGold = partes.lastIndexOf("gold");
 
-    if (process.env.BUCKET_GOLD && chaveS3) {
-        var aws = require("@aws-sdk/client-s3");
-        var cliente = new aws.S3Client({ region: process.env.AWS_REGION });
+    if (indiceGold !== -1 && partes[indiceGold + 2] === "atual") {
+        partes[indiceGold + 1] = String(idEmpresa);
+        return partes.join("/");
+    }
+
+    var prefixo = process.env.GOLD_PREFIX || "gold/";
+
+    if (!prefixo.endsWith("/")) {
+        prefixo += "/";
+    }
+
+    return prefixo + idEmpresa + "/atual/" + nomeArquivo;
+}
+
+async function lerCsv(nomeArquivo, chaveS3) {
+    if (!process.env.BUCKET_GOLD) {
+        throw new Error("BUCKET_GOLD não foi configurado.");
+    }
+
+    if (!chaveS3) {
+        throw new Error("Chave S3 não configurada para " + nomeArquivo + ".");
+    }
+
+    var aws = require("@aws-sdk/client-s3");
+    var cliente = new aws.S3Client({ region: process.env.AWS_REGION });
+
+    try {
         var comando = new aws.GetObjectCommand({
             Bucket: process.env.BUCKET_GOLD,
             Key: chaveS3
         });
         var resposta = await cliente.send(comando);
-        texto = await resposta.Body.transformToString();
-    }
+        var texto = await resposta.Body.transformToString();
 
-    return transformarCsv(texto);
+        return transformarCsv(texto);
+    } catch (erro) {
+        // Empresas ainda sem arquivos Gold não devem derrubar a dashboard.
+        if (erro.name === "NoSuchKey" || erro.$metadata?.httpStatusCode === 404) {
+            return [];
+        }
+
+        throw erro;
+    } finally {
+        cliente.destroy();
+    }
 }
 // Busco no banco os hostnames dos servidores encontrados nos registros do CSV.
 async function incluirNomeDosServidores(registros) {
@@ -81,14 +117,20 @@ async function incluirNomeDosServidores(registros) {
 
     return registrosComNome;
 }
-// Busca os IDs dos servidores (equipamentos) que pertencem à empresa.
-async function buscarIdsServidoresDaEmpresa(idEmpresa) {
-    var id = Number(idEmpresa);
+function idEmpresaSeguro(valor) {
+    var id = Number(valor);
 
     // Valido antes de interpolar na consulta.
     if (!Number.isSafeInteger(id) || id <= 0) {
         throw new Error("Identificador de empresa inválido.");
     }
+
+    return id;
+}
+
+// Busca os IDs dos servidores (equipamentos) que pertencem à empresa.
+async function buscarIdsServidoresDaEmpresa(idEmpresa) {
+    var id = idEmpresaSeguro(idEmpresa);
 
     var linhas = await database.executar(`
         SELECT id_equipamentos
@@ -111,7 +153,8 @@ function filtrarPorServidores(registros, idsServidores) {
 }
 
 // Lê as métricas da empresa e acrescenta o hostname de cada servidor.
-async function buscarMetricas(idsServidores) {
+async function buscarMetricas(idEmpresa, idsServidores) {
+    var id = idEmpresaSeguro(idEmpresa);
     var arquivos = [
         {
             nome: "resumo_metricas.csv",
@@ -127,16 +170,11 @@ async function buscarMetricas(idsServidores) {
         }
     ];
 
-    for (var i = 0; i < arquivos.length; i++) {
-        if (!arquivos[i].chave) {
-            throw new Error("Falta configurar a chave S3 de " + arquivos[i].nome);
-        }
-    }
-
     // Lê os três CSVs em paralelo; a ordem do array é preservada.
     var conjuntos = await Promise.all(
         arquivos.map(function (arquivo) {
-            return lerCsv(arquivo.nome, arquivo.chave);
+            var chave = chaveS3DaEmpresa(id, arquivo.chave, arquivo.nome);
+            return lerCsv(arquivo.nome, chave);
         })
     );
 
@@ -163,11 +201,14 @@ async function buscarMetricas(idsServidores) {
     return incluirNomeDosServidores(filtrarPorServidores(registros, idsServidores));
 }
 
-async function buscaProcessos(idsServidores) {
-    var registros = await lerCsv(
-        "resumo_processos.csv",
-        process.env.GOLD_RESUMO_PROCESSOS
+async function buscaProcessos(idEmpresa, idsServidores) {
+    var id = idEmpresaSeguro(idEmpresa);
+    var chave = chaveS3DaEmpresa(
+        id,
+        process.env.GOLD_RESUMO_PROCESSOS,
+        "resumo_processos.csv"
     );
+    var registros = await lerCsv("resumo_processos.csv", chave);
 
     return incluirNomeDosServidores(filtrarPorServidores(registros, idsServidores));
 }

@@ -51,8 +51,8 @@ async function buscar(req, res) {
 
         // Busca métricas e processos em paralelo, já filtrados pelos servidores da empresa.
         var resultados = await Promise.all([
-            dashboard_analista_geralModel.buscarMetricas(idsServidores),
-            dashboard_analista_geralModel.buscaProcessos(idsServidores)
+            dashboard_analista_geralModel.buscarMetricas(empresa.id_empresa, idsServidores),
+            dashboard_analista_geralModel.buscaProcessos(empresa.id_empresa, idsServidores)
         ]);
 
         return res.status(200).json({

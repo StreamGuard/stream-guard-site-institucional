@@ -21,22 +21,44 @@
     };
 
     const TELAS_POR_PERFIL = {
-        usuario: ["analistaGeral", "alerta", "perfil"],
-        gerente: ["dashEspecifica", "alerta", "dashIndividual", "perfil"]
-    };
+    usuario: ["analistaGeral", "alerta", "perfil"],
+
+    gerente: ["dashGeral", "dashIndividual", "alerta", "perfil"],
+
+    admin: [
+        "analistaGeral",
+        "dashGeral",
+        "dashIndividual",
+        "alerta",
+        "perfil",
+        "config"
+    ],
+
+    root: [
+        "analistaGeral",
+        "dashGeral",
+        "dashIndividual",
+        "alerta",
+        "perfil",
+        "config",
+        "admin",
+        "clientes",
+        "dataLake"
+    ]
+};
 
     const PAGINA_INICIAL = {
         usuario: "./painel_analistaGeral.html",
-        gerente: "./painel_dashEspecifica.html",
-        admin: "./painel_dashGeral.html",
+        gerente: "./painel_dashGeral.html",
+        admin: "./painel_config.html",
         root: "./painel_admin.html"
     };
 
-    const PAGINAS_COM_EMPRESA = ["analistaGeral", "dashGeral", "dashEspecifica", "alerta", "dashIndividual"];
+    const PAGINAS_COM_EMPRESA = ["analistaGeral", "dashGeral", "alerta", "dashIndividual", "config"];
 
     const DASHBOARD_POR_PERFIL = {
         usuario: "./painel_dashGeral.html",
-        gerente: "./painel_dashEspecifica.html",
+        gerente: "./painel_dashGeral.html",
         admin: "./painel_dashGeral.html",
         root: "./painel_dashGeral.html"
     };
@@ -102,19 +124,37 @@
         empresa: empresaAtual(),
     };
 
-    function empresaAtual() {
-        if (perfil === "root") {
-            try {
-                const salva = JSON.parse(localStorage.getItem("streamguard:empresa-selecionada"));
-                if (salva) return salva;
-            } catch (erro) { /* ignora */ }
-        }
+    function empresaSelecionadaRoot() {
+        if (perfil !== "root") return null;
 
+        try {
+            const salva = JSON.parse(localStorage.getItem("streamguard:empresa-selecionada"));
+            if (!salva) return null;
+
+            // Formato atual: { id, nome }. Formato antigo: apenas o ID numérico.
+            if (typeof salva === "object") {
+                const id = Number(salva.id);
+                return {
+                    id: Number.isSafeInteger(id) && id > 0 ? id : null,
+                    nome: typeof salva.nome === "string" ? salva.nome : ""
+                };
+            }
+
+            const id = Number(salva);
+            return Number.isSafeInteger(id) && id > 0 ? { id, nome: "" } : null;
+        } catch (erro) {
+            return null;
+        }
+    }
+
+    function empresaAtual() {
+        const selecionada = empresaSelecionadaRoot();
+        if (selecionada && selecionada.nome) return selecionada.nome;
         return guardar("NOME_EMPRESA", "StreamCo Brasil");
     }
 
     function rotuloDaEmpresa(nome) {
-        const texto = (nome || "")
+        const texto = String(nome ?? "")
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
             .toLowerCase()
@@ -124,9 +164,11 @@
         return texto ? "emp-" + texto : "";
     }
 
+    const selecionadaRoot = empresaSelecionadaRoot();
+
     const empresa = {
         nome: usuario.empresa,
-        codigo: guardar("ID_EMPRESA", ""),
+        codigo: (selecionadaRoot && selecionadaRoot.id) || guardar("ID_EMPRESA", ""),
         rotulo: guardar("EMPRESA_JIRA", "") || rotuloDaEmpresa(usuario.empresa)
     };
 
@@ -156,6 +198,8 @@
       <symbol id="sg-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
       <symbol id="sg-gauge" viewBox="0 0 24 24"><path d="M20.9 13A9 9 0 1 0 3.1 13"/><path d="M12 12l4-4"/><path d="M3 17h18"/></symbol>
       <symbol id="sg-lightbulb" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V18h6v-1.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></symbol>
+      <symbol id="sg-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+      <symbol id="sg-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
       </svg>`;
 
     function item(href, icone, texto, chave) {
@@ -180,7 +224,7 @@
       <p class="menu-titulo">Monitoramento</p>
       <nav class="menu">
         ${podeAbrir("analistaGeral") ? item("./painel_analistaGeral.html", "sg-grid", "Analista", "analistaGeral") : ""}
-        ${podeAbrir(paginaDoDashboard()) ? item(DASHBOARD_POR_PERFIL[perfil], "sg-grid", "Gerente", "dashboard") : ""}
+        ${podeAbrir(paginaDoDashboard()) ? item(DASHBOARD_POR_PERFIL[perfil], "sg-grid", "Gestor", "dashboard") : ""}
         ${podeAbrir("alerta") ? item("./painel_alerta.html", "sg-bell", "Alertas", "alerta") : ""}
         ${podeAbrir("dashIndividual") ? item("./painel_gestor_insight.html", "sg-lightbulb", "Insights", "dashIndividual") : ""}
       </nav>
@@ -195,7 +239,7 @@
         ${item("./painel_perfil.html", "sg-user", "Perfil", "perfil")}
       </nav>
 
-      <p class="menu-titulo">Stream Guard</p>
+      ${perfil === "root" ? '<p class="menu-titulo">Stream Guard</p>' : ''}
       <nav class="menu">
         ${pode("conta") ? item("./painel_admin.html", "sg-building", "Empresas", "admin") : ""}
         ${pode("conta") ? [
@@ -318,6 +362,16 @@
     }
 
     function desenharEmpresaNoTopo(nome, codigo) {
+        // cabeçalho novo: a linha da empresa já existe (criada em desenharCabecalho)
+        const linhaNova = document.getElementById("topoEmpresa");
+        if (linhaNova && linhaNova.classList.contains("topo-empresa-icone")) {
+            linhaNova.innerHTML = `<svg class="sg-ic" aria-hidden="true"><use href="#sg-building"/></svg>` +
+                `<strong>${escapar(nome)}</strong>` +
+                (codigo ? `<span class="topo-sep" aria-hidden="true">•</span><span>Cód. ${escapar(codigo)}</span>` : "");
+            return;
+        }
+
+        // telas sem o cabeçalho novo: mantém o comportamento antigo
         const titulo = document.querySelector(".topo h1");
         if (!titulo) return;
 
@@ -339,12 +393,72 @@
         linha.innerHTML = `<strong>${escapar(nome)}</strong>${codigo ? ` · Cód. ${escapar(codigo)}` : ""}`;
     }
 
+    // Cabeçalho das telas: ícone + título + empresa + trilha (breadcrumb).
+    // O título vem do <h1> que já está no HTML da tela.
+    const CABECALHOS = {
+        analistaGeral:  { icone: "sg-chart",     trilha: ["Monitoramento", "Análise estatística"] },
+        dashGeral:      { icone: "sg-grid",      trilha: ["Monitoramento", "Dashboard Geral"] },
+        alerta:         { icone: "sg-bell",      trilha: ["Monitoramento", "Alertas"] },
+        dashIndividual: { icone: "sg-lightbulb", trilha: ["Monitoramento", "Insights"] },
+        config:         { icone: "sg-settings",  trilha: ["Administração", "Configurações"] },
+        perfil:         { icone: "sg-user",      trilha: ["Administração", "Perfil"] },
+        admin:          { icone: "sg-building",  trilha: ["Stream Guard", "Empresas"] },
+        clientes:       { icone: "sg-gauge",     trilha: ["Stream Guard", "Visão Geral"] },
+        dataLake:       { icone: "sg-layers",    trilha: ["Stream Guard", "Data Lake"] }
+    };
+
+    function desenharCabecalho(pagina) {
+        const cfg = CABECALHOS[pagina];
+        const topo = document.querySelector(".topo");
+        if (!cfg || !topo) return;
+
+        const bloco = topo.querySelector(":scope > div:not(.topo-direita):not(.topo-filtros)");
+        const h1 = bloco && bloco.querySelector("h1");
+        if (!h1) return;
+
+        const titulo = h1.textContent.trim();
+
+        // guarda elementos com id que o JS da tela possa usar (ex.: #empresaAtual)
+        const guarda = document.createElement("span");
+        guarda.hidden = true;
+        Array.from(bloco.querySelectorAll("[id]"))
+            .filter((el) => el !== h1)
+            .forEach((el) => guarda.appendChild(el));
+
+        // telas que mostram todas as empresas (root) não exibem a linha da empresa
+        const comEmpresa = PAGINAS_COM_EMPRESA.includes(pagina);
+        const ultimo = cfg.trilha.length - 1;
+        const trilha = cfg.trilha
+            .map((texto, i) => `<span class="trilha-sep" aria-hidden="true">/</span>` +
+                (i === ultimo ? `<span aria-current="page">${escapar(texto)}</span>` : `<span>${escapar(texto)}</span>`))
+            .join("");
+
+        bloco.className = "topo-cabecalho";
+        bloco.innerHTML = `
+      <div class="topo-linha">
+        <div class="topo-icone"><svg class="sg-ic" aria-hidden="true"><use href="#${cfg.icone}"/></svg></div>
+        <div class="topo-titulo">
+          <h1>${escapar(titulo)}</h1>
+          ${comEmpresa ? `<div id="topoEmpresa" class="topo-empresa topo-empresa-icone"></div>` : ""}
+        </div>
+      </div>
+      <nav class="topo-trilha" aria-label="Você está em">
+        <a class="trilha-home" href="${PAGINA_INICIAL[perfil]}" aria-label="Início" title="Início"><svg class="sg-ic" aria-hidden="true"><use href="#sg-home"/></svg></a>
+        ${trilha}
+      </nav>`;
+        bloco.appendChild(guarda);
+
+        if (comEmpresa) desenharEmpresaNoTopo(empresa.nome, empresa.codigo);
+    }
+
+
     function iniciar() {
         const sidebar = document.querySelector('[data-shell="sidebar"]');
         const topoDireita = document.querySelector('[data-shell="topo-direita"]');
         const principal = document.querySelector(".principal");
 
         if (sidebar) desenharSidebar(sidebar);
+        desenharCabecalho(document.body.dataset.pagina);
         if (topoDireita) {
             desenharTopo(topoDireita);
         }

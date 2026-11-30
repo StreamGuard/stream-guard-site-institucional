@@ -40,6 +40,20 @@ function salvarStorage(chave, valor) {
     }
 }
 
+function idDaEmpresaSalva(valor) {
+    if (valor && typeof valor === "object") return Number(valor.id);
+    return Number(valor);
+}
+
+function salvarEmpresaSelecionada(empresa) {
+    if (!empresa) return false;
+
+    return salvarStorage(CHAVE_SELECIONADA, {
+        id: Number(empresa.id_empresa),
+        nome: empresa.razao_social
+    });
+}
+
 function gerarSigla(nome) {
     const palavras = String(nome ?? "")
         .trim()
@@ -113,7 +127,7 @@ async function buscarDados() {
     console.log("Empresas carregadas:", empresas);
 
     // Recupera a empresa selecionada anteriormente.
-    const idSalvo = Number(lerStorage(CHAVE_SELECIONADA, null));
+    const idSalvo = idDaEmpresaSalva(lerStorage(CHAVE_SELECIONADA, null));
 
     // Verifica se a empresa salva ainda existe no banco.
     const empresaSalva = empresas.find(
@@ -122,6 +136,9 @@ async function buscarDados() {
 
     if (empresaSalva) {
         selecionada = empresaSalva.id_empresa;
+
+        // Migra o formato antigo (apenas o ID) para { id, nome }.
+        salvarEmpresaSelecionada(empresaSalva);
     } else {
         // Se o ID salvo não existir mais, seleciona a primeira empresa.
         selecionada = empresas.length > 0
@@ -129,7 +146,7 @@ async function buscarDados() {
             : null;
 
         if (selecionada !== null) {
-            salvarStorage(CHAVE_SELECIONADA, selecionada);
+            salvarEmpresaSelecionada(empresas[0]);
         } else {
             localStorage.removeItem(CHAVE_SELECIONADA);
         }
@@ -168,11 +185,8 @@ function monitorarEmpresa(idEmpresa) {
 
     selecionada = empresa.id_empresa;
 
-    // Salva o ID, não o nome da empresa.
-    const salvo = salvarStorage(
-        CHAVE_SELECIONADA,
-        selecionada
-    );
+    // Salva o ID e o nome para o shell exibir a empresa selecionada.
+    const salvo = salvarEmpresaSelecionada(empresa);
 
     if (!salvo) {
         mostrarToast("Não foi possível salvar a empresa selecionada.");

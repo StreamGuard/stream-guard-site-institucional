@@ -125,7 +125,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function empresaSelecionadaRoot() {
         try {
             const valor = JSON.parse(localStorage.getItem('streamguard:empresa-selecionada'));
-            return Number.isSafeInteger(Number(valor)) && Number(valor) > 0 ? Number(valor) : null;
+
+            // Formato atual: { id, nome }. Formato antigo: apenas o ID numérico.
+            const id = valor && typeof valor === 'object' ? Number(valor.id) : Number(valor);
+
+            return Number.isSafeInteger(id) && id > 0 ? id : null;
         } catch (erro) {
             return null;
         }

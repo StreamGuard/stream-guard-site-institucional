@@ -42,7 +42,13 @@ const TEXTO_PERIODO = {
 };
 
 function obterEmpresaDoUsuario() {
-    return (window.SG && SG.empresa && SG.empresa.rotulo) || sessionStorage.getItem("EMPRESA_JIRA") || null;
+    const empresa = window.SG && SG.empresa;
+
+    if (empresa && (empresa.rotulo || empresa.codigo || empresa.nome)) {
+        return empresa;
+    }
+
+    return { rotulo: sessionStorage.getItem("EMPRESA_JIRA") || null };
 }
 
 // 90 -> "1 h 30 min" | 18 -> "18 min" | 3000 -> "2 d 2 h" | null -> "–"
@@ -133,7 +139,9 @@ async function carregarDashboard(silencioso) {
     const parametros = new URLSearchParams({ periodo: periodoAtual });
     const empresa = obterEmpresaDoUsuario();
 
-    if (empresa) parametros.set("empresa", empresa);
+    if (empresa.rotulo) parametros.set("empresa", empresa.rotulo);
+    if (empresa.codigo && /^\d+$/.test(String(empresa.codigo))) parametros.set("empresaId", String(empresa.codigo));
+    if (empresa.nome) parametros.set("empresaNome", empresa.nome);
     if (servidorAtual) parametros.set("servidor", servidorAtual);
 
     if (!silencioso) principal.classList.add("carregando");

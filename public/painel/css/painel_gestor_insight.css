@@ -1326,7 +1326,7 @@
     margin-bottom: 20px;
 
     position: sticky;
-    top: 72px;
+    top: var(--altura-topo);
     z-index: 30;
 
     overflow-x: auto;

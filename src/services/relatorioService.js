@@ -3,6 +3,41 @@ const path = require("path");
 const os = require("os");
 const { execFile } = require("child_process");
 
+function executarMaven(caminhoJson, opcoes, callback) {
+
+    let comandoMaven = process.env.MAVEN_CMD ||
+        (process.platform === "win32" ? "mvn.cmd" : "mvn");
+
+    if (process.platform === "win32") {
+
+        let comando = '"' + comandoMaven + '" ' +
+            'compile exec:java ' +
+            '"-Dexec.args=' + caminhoJson + '"';
+
+        execFile(
+            process.env.ComSpec || "cmd.exe",
+            ["/d", "/s", "/c", '"' + comando + '"'],
+            Object.assign({}, opcoes, {
+                windowsVerbatimArguments: true
+            }),
+            callback
+        );
+
+        return;
+    }
+
+    execFile(
+        comandoMaven,
+        [
+            "compile",
+            "exec:java",
+            "-Dexec.args=" + caminhoJson
+        ],
+        opcoes,
+        callback
+    );
+}
+
 function gerarRelatorio(dados) {
 
     return new Promise(function (resolve, reject) {
@@ -11,6 +46,13 @@ function gerarRelatorio(dados) {
 
         if (!pastaJava) {
             reject(new Error("Caminho do Java não configurado."));
+            return;
+        }
+
+        if (!fs.existsSync(path.join(pastaJava, "pom.xml"))) {
+            reject(new Error(
+                "Projeto Java de relatórios não encontrado em JAVA_RELATORIOS_PATH."
+            ));
             return;
         }
 
@@ -31,16 +73,12 @@ function gerarRelatorio(dados) {
                 "utf8"
             );
 
-            execFile(
-                "mvn",
-                [
-                    "compile",
-                    "exec:java",
-                    "-Dexec.args=" + caminhoJson
-                ],
+            executarMaven(
+                caminhoJson,
                 {
                     cwd: pastaJava,
-                    timeout: 120000
+                    timeout: 300000,
+                    maxBuffer: 10 * 1024 * 1024
                 },
                 function (erro, stdout, stderr) {
 
