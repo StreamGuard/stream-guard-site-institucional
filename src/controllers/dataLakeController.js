@@ -128,8 +128,7 @@ function listaExecucoes(qualidade) {
         .slice()
         .sort(function (a, b) {
             return new Date(b.inicio) - new Date(a.inicio);
-        })
-        .slice(0, 20);
+        });
 }
 
 function empresasDoBanco(resultado) {

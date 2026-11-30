@@ -182,6 +182,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Últimos N dias de uma lista diária.
     const ultimosDias = (lista) => (lista || []).slice(-dias);
 
+    // Execuções dentro da mesma janela usada pelo filtro de período.
+    function execucoesDoPeriodo() {
+        const limite = Date.now() - dias * 24 * 60 * 60 * 1000;
+
+        return (dados.execucoes || []).filter(function (execucao) {
+            const inicio = new Date(execucao.inicio).getTime();
+            return Number.isFinite(inicio) && inicio >= limite;
+        });
+    }
+
     // ---------- Cards ----------
     function card(classe, titulo, fonte, valor, unidade, detalhe) {
         const rotulo = { lake: "Lake", rejeitados: "Rejeitados" }[fonte];
@@ -213,9 +223,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             ? servidores.filter((s) => s.minutosSemLote === null || s.minutosSemLote > SILENCIO_MIN).length
             : null;
 
-        const ultimas = (dados.execucoes || []).slice(0, 10);
-        const falhas = temQualidade() && ultimas.length
-            ? ultimas.filter((e) => e.situacao !== "concluida").length
+        const execucoesPeriodo = execucoesDoPeriodo();
+        const falhas = temQualidade() && execucoesPeriodo.length
+            ? execucoesPeriodo.filter((e) => e.situacao !== "concluida").length
             : null;
         const goldMin = minutosDesde(dados.ultimo_gold_em);
 
@@ -243,10 +253,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 silenciosos === null ? "Gold ainda não disponível" : `Sem lote há mais de ${SILENCIO_MIN} min`),
             card(falhas === null ? "" : falhas ? "card-alerta" : "card-verde",
                 "Falhas do ETL", "lake", falhas === null ? "—" : falhas,
-                falhas === null ? "" : `em ${ultimas.length}`,
+                falhas === null ? "" : `em ${execucoesPeriodo.length}`,
                 falhas === null
-                    ? (temQualidade() ? "Nenhuma execução registrada" : "Qualidade ainda não disponível")
-                    : "Últimas execuções"),
+                    ? (temQualidade() ? `Nenhuma execução em ${rotuloDias(dias)}` : "Qualidade ainda não disponível")
+                    : `Execuções em ${rotuloDias(dias)}`),
             card(goldMin === null ? "" : goldMin > GOLD_ATRASADO_MIN ? "card-alerta" : "card-verde",
                 "Último Gold", "lake", goldMin === null ? "—" : Math.round(goldMin),
                 goldMin === null ? "" : "min atrás",
@@ -274,7 +284,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             { nome: "Silver (limpo)", gb: numeroSeguro(dados.camadas.silver_gb), classe: "camada-silver" },
             { nome: "Gold (resumos)", gb: numeroSeguro(dados.camadas.gold_gb), classe: "camada-gold" }
         ];
-        const maior = Math.max(1, ...camadas.map((c) => c.gb));
+        const total = camadas.reduce((soma, camada) => soma + camada.gb, 0);
+        // Cada barra representa a participação da camada no volume total.
+        const escala = total > 0 ? total : 1;
 
         el("listaCamadas").innerHTML = camadas.map((c) => `
             <li class="${c.classe}">
@@ -282,7 +294,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     <span class="ranking-nome">${c.nome}</span>
                     <span class="ranking-valor">${formatarVolume(c.gb)} · ${dinheiro(c.gb)}/mês</span>
                 </p>
-                <meter min="0" max="${maior}" value="${c.gb}">${formatarVolume(c.gb)}</meter>
+                <meter min="0" max="${escala}" value="${c.gb}">${formatarVolume(c.gb)}</meter>
             </li>`).join("");
     }
 
@@ -405,11 +417,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function desenharExecucoes() {
-        const execucoes = dados.execucoes || [];
+        const execucoes = execucoesDoPeriodo();
 
         if (!temQualidade() || execucoes.length === 0) {
             el("tabelaExecucoes").innerHTML = `<tr><td colspan="7" class="vazio-tabela">${temQualidade()
-                ? "Nenhuma execução registrada."
+                ? `Nenhuma execução registrada em ${rotuloDias(dias)}.`
                 : "O arquivo datalake/qualidade.json ainda não está no bucket."}</td></tr>`;
             return;
         }
