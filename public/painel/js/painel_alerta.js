@@ -163,7 +163,6 @@ async function carregarDashboard(silencioso) {
         executar("chamados", desenharChamados);
         executar("servidores", desenharServidores);
         executar("histórico", desenharHistorico);
-        executar("sino", atualizarSino);
 
         document.getElementById("atualizadoEm").textContent =
             "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -628,16 +627,6 @@ function desenharSeletorServidor() {
         `).join("");
 
     seletor.value = servidorAtual;
-}
-
-function atualizarSino() {
-    SG.definirNotificacoes(
-        dashboard.notificacoes.map((alerta) => ({
-            nome: alerta.chave,
-            texto: alerta.titulo,
-            status: alerta.status
-        }))
-    );
 }
 
 function abrirVerAlerta(chave, origem) {

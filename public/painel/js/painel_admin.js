@@ -303,14 +303,6 @@ document.getElementById("empresas").addEventListener("click", evento => {
     monitorarEmpresa(idEmpresa);
 });
 
-function desenharNotificacoes() {
-    // A consulta atual não retorna ocorrências.
-    // Quando os dados de alertas forem implementados,
-    // esta função poderá ser preenchida.
-
-    SG.definirNotificacoes([]);
-}
-
 document.getElementById("btnAdicionar").addEventListener("click", () => {
     window.location.href = "./painel_cadastroEmpresa.html";
 });
@@ -321,7 +313,6 @@ async function atualizarTela() {
 
         desenharResumo();
         desenharEmpresas();
-        desenharNotificacoes();
 
     } catch (erro) {
         console.error(erro);

@@ -686,7 +686,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (evento.key === 'Escape' && document.body.classList.contains('modo-telao')) expandirPainel(false);
     });
 
-    window.SG?.definirNotificacoes([]);
     carregar();
     // Atualiza os dados a cada três minutos enquanto a página estiver visível.
     window.setInterval(() => {

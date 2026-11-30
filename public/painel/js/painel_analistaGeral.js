@@ -765,6 +765,15 @@ graficoTrafegoRede.update();
             idsServidores.indexOf(selecionado) !== -1 ? selecionado : "";
     }
 
+    function empresaSelecionadaRoot() {
+        try {
+            const valor = Number(JSON.parse(localStorage.getItem("streamguard:empresa-selecionada")));
+            return Number.isSafeInteger(valor) && valor > 0 ? valor : null;
+        } catch (erro) {
+            return null;
+        }
+    }
+
     // a rota recebe o usuário (e a empresa escolhida, quando é o root) pra filtrar pela empresa logada
     function urlDashboardAnalista() {
         const parametros = new URLSearchParams();
@@ -772,8 +781,10 @@ graficoTrafegoRede.update();
 
         if (usuarioId > 0) parametros.set("usuarioId", usuarioId);
 
-        if (window.SG && SG.perfil === "root" && SG.empresa.codigo) {
-            parametros.set("empresaId", SG.empresa.codigo);
+        // o root escolhe a empresa no painel admin; ela fica salva no localStorage
+        if (window.SG && SG.perfil === "root") {
+            const empresaId = empresaSelecionadaRoot();
+            if (empresaId) parametros.set("empresaId", empresaId);
         }
 
         const texto = parametros.toString();
@@ -781,7 +792,7 @@ graficoTrafegoRede.update();
     }
 
     // busco os dados na minha rota
-    fetch(urlDashboardAnalista())
+    fetch(urlDashboardAnalista(), { cache: "no-store" })
         .then(function (resposta) {
             if (!resposta.ok) {
                 throw new Error("Não foi possível buscar os dados.");
@@ -789,6 +800,9 @@ graficoTrafegoRede.update();
             return resposta.json();
         })
         .then(function (dados) {
+            // mostra no topo a empresa de onde vieram os dados
+            if (dados.empresa && window.SG) SG.definirEmpresaNoTopo(dados.empresa.nome);
+
             if (dados.metricas.length === 0) {
                 throw new Error("O CSV não tem métricas.");
             }

@@ -81,8 +81,37 @@ async function incluirNomeDosServidores(registros) {
 
     return registrosComNome;
 }
-// Lê as métricas e acrescenta o hostname de cada servidor.
-async function buscarMetricas() {
+// Busca os IDs dos servidores (equipamentos) que pertencem à empresa.
+async function buscarIdsServidoresDaEmpresa(idEmpresa) {
+    var id = Number(idEmpresa);
+
+    // Valido antes de interpolar na consulta.
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new Error("Identificador de empresa inválido.");
+    }
+
+    var linhas = await database.executar(`
+        SELECT id_equipamentos
+        FROM equipamentos
+        WHERE fk_empresa = ${id}
+    `);
+
+    return linhas.map(function (linha) {
+        return String(linha.id_equipamentos);
+    });
+}
+
+// Mantém só os registros dos servidores da empresa.
+function filtrarPorServidores(registros, idsServidores) {
+    var permitidos = new Set(idsServidores.map(String));
+
+    return registros.filter(function (registro) {
+        return permitidos.has(String(registro.servidor_id));
+    });
+}
+
+// Lê as métricas da empresa e acrescenta o hostname de cada servidor.
+async function buscarMetricas(idsServidores) {
     var arquivos = [
         {
             nome: "resumo_metricas.csv",
@@ -131,19 +160,20 @@ async function buscarMetricas() {
         }
     }
 
-    return incluirNomeDosServidores(registros);
+    return incluirNomeDosServidores(filtrarPorServidores(registros, idsServidores));
 }
 
-async function buscaProcessos() {
+async function buscaProcessos(idsServidores) {
     var registros = await lerCsv(
         "resumo_processos.csv",
         process.env.GOLD_RESUMO_PROCESSOS
     );
 
-    return incluirNomeDosServidores(registros);
+    return incluirNomeDosServidores(filtrarPorServidores(registros, idsServidores));
 }
 
 module.exports = {
+    buscarIdsServidoresDaEmpresa,
     buscarMetricas,
     buscaProcessos
 };

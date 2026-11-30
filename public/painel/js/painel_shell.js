@@ -51,7 +51,7 @@
 
     function perfilDoBanco(texto) {
         const t = (texto || "").toLowerCase();
-        if (t === "root") return "root"
+        if (t === "root") return "root";
         if (t === "admin" || t === "administrador") return "admin";
         if (t === "gerente") return "gerente";
         if (t === "user" || t === "usuario" || t === "usuário" || t === "comum") return "usuario";
@@ -65,6 +65,7 @@
         if (PERFIS.includes(url)) {
             try { sessionStorage.setItem("PERFIL_DEMO", url); } catch (e) { /* ignora */ }
         }
+
         const demo = guardar("PERFIL_DEMO", "");
         if (semLoginReal && PERFIS.includes(demo)) return demo;
 
@@ -108,6 +109,7 @@
                 if (salva) return salva;
             } catch (erro) { /* ignora */ }
         }
+
         return guardar("NOME_EMPRESA", "StreamCo Brasil");
     }
 
@@ -118,6 +120,7 @@
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/^-+|-+$/g, "");
+
         return texto ? "emp-" + texto : "";
     }
 
@@ -196,33 +199,30 @@
       <nav class="menu">
         ${pode("conta") ? item("./painel_admin.html", "sg-building", "Empresas", "admin") : ""}
         ${pode("conta") ? [
-          item("./painel_clientes.html", "sg-gauge", "Visão Geral", "clientes"),
-          item("./painel_dataLake.html", "sg-layers", "Data Lake", "dataLake")
-      ].join("") : ""}
+                item("./painel_clientes.html", "sg-gauge", "Visão Geral", "clientes"),
+                item("./painel_dataLake.html", "sg-layers", "Data Lake", "dataLake")
+            ].join("") : ""}
       </nav>
 
       <div class="ambiente">
         <div class="usuario">
           <div class="avatar">${escapar(iniciais(usuario.nome))}</div>
-            <div>
-              <strong>${escapar(usuario.nome)}</strong>
-              <span class="nivel nivel-${perfil}">${NOMES_PERFIL[perfil]}</span>
-            </div>
+          <div>
+            <strong>${escapar(usuario.nome)}</strong>
+            <span class="nivel nivel-${perfil}">${NOMES_PERFIL[perfil]}</span>
           </div>
-          <div class="usuario-div">
-            <span></span>
-          </div>
-          <div class="usuario-logout">
-            <a class="btn-sair" id="btnSairShell" href="../login/login.html" title="Sair" aria-label="Sair">
-              <svg class="sg-ic" aria-hidden="true"><use href="#sg-logout"/></svg>
-            </a>
-            <h6>Sair da conta</h6>
-          </div>
+        </div>
+        <div class="usuario-div">
+          <span></span>
+        </div>
+        <div class="usuario-logout">
+          <a class="btn-sair" id="btnSairShell" href="../login/login.html" title="Sair" aria-label="Sair">
+            <svg class="sg-ic" aria-hidden="true"><use href="#sg-logout"/></svg>
+          </a>
+          <h6>Sair da conta</h6>
         </div>
       </div>
 
-      
-        
       <strong id="totalVinculadas">${escapar(usuario.empresa)}</strong>
       `;
 
@@ -248,19 +248,13 @@
         alvo.innerHTML = `
       ${demo}
       <span class="selo-online"><i class="bolinha verde"></i> Sistemas online</span>
-      <div class="sino-wrap">
-        <button class="btn-sino" id="btnSino" type="button" aria-label="Notificações" aria-expanded="false">
-          <svg class="sg-ic" aria-hidden="true"><use href="#sg-bell"/></svg>
-          <span class="sino-badge" id="sinoBadge" hidden></span>
-        </button>
-        <div class="painel-notif" id="painelNotif" hidden></div>
-      </div>
       `;
 
         const seletor = document.getElementById("demoPerfil");
         if (seletor) {
             seletor.addEventListener("change", () => {
                 try { sessionStorage.setItem("PERFIL_DEMO", seletor.value); } catch (e) { /* ignora */ }
+
                 // volta pro dashboard certo se o perfil novo não pode ver a tela atual
                 const url = new URL(location.href);
                 url.searchParams.delete("perfil");
@@ -272,60 +266,6 @@
             try { sessionStorage.clear(); } catch (e) { /* ignora */ }
         });
     }
-
-
-    const COR_STATUS = { ok: "verde", alerta: "laranja", critico: "vermelho" };
-
-    let notificacoes = [
-        { nome: "srv-stream-01", texto: "RAM em 92% (acima do limite)", status: "critico" },
-        { nome: "srv-stream-03", texto: "Rede em 78% (perto do limite)", status: "alerta" },
-    ];
-
-    function desenharNotificacoes() {
-        const painel = document.getElementById("painelNotif");
-        const badge = document.getElementById("sinoBadge");
-        if (!painel || !badge) return;
-
-        badge.hidden = notificacoes.length === 0;
-        badge.textContent = notificacoes.length;
-
-        painel.innerHTML = notificacoes.length
-            ? `<h4>Ocorrências ativas</h4>` +
-            notificacoes
-                .map(
-                    (n) => `
-          <div class="notif-item">
-            <i class="bolinha ${COR_STATUS[n.status] || "azul"}"></i>
-            <div><strong>${escapar(n.nome)}</strong><small>${escapar(n.texto)}</small></div>
-          </div>`
-                )
-                .join("")
-            : `<p class="vazio">Nenhuma ocorrência no momento</p>`;
-    }
-
-    function ligarSino() {
-        const botao = document.getElementById("btnSino");
-        const painel = document.getElementById("painelNotif");
-
-        function alternar(abrir) {
-            painel.hidden = !abrir;
-            botao.setAttribute("aria-expanded", String(abrir));
-        }
-
-        botao.addEventListener("click", (evento) => {
-            evento.stopPropagation();
-            alternar(painel.hidden);
-        });
-
-        document.addEventListener("click", (evento) => {
-            if (!painel.hidden && !painel.contains(evento.target)) alternar(false);
-        });
-
-        document.addEventListener("keydown", (evento) => {
-            if (evento.key === "Escape" && !painel.hidden) alternar(false);
-        });
-    }
-
 
     function aplicarPermissoes(raiz) {
         raiz.querySelectorAll("[data-perm]").forEach((el) => {
@@ -383,7 +323,7 @@
 
         if (!document.getElementById("estiloTopoEmpresa")) {
             document.head.insertAdjacentHTML("beforeend", `<style id="estiloTopoEmpresa">
-              .topo-empresa{margin-top:2px;font-size:13px;color:var(--texto-suave)}
+              .topo-empresa{margin-top:6px;font-size:13px;line-height:1.4;color:var(--texto-suave)}
               .topo-empresa strong{color:var(--texto);font-weight:600}
             </style>`);
         }
@@ -395,9 +335,9 @@
             linha.className = "topo-empresa";
             titulo.after(linha);
         }
+
         linha.innerHTML = `<strong>${escapar(nome)}</strong>${codigo ? ` · Cód. ${escapar(codigo)}` : ""}`;
     }
-
 
     function iniciar() {
         const sidebar = document.querySelector('[data-shell="sidebar"]');
@@ -407,8 +347,6 @@
         if (sidebar) desenharSidebar(sidebar);
         if (topoDireita) {
             desenharTopo(topoDireita);
-            desenharNotificacoes();
-            ligarSino();
         }
 
         if (!principal) return;
@@ -452,16 +390,15 @@
         usuario,
         empresa,
         pode,
+
         definirEmpresaNoTopo(nome) {
             if (!nome) return;
             empresa.nome = nome;
             desenharEmpresaNoTopo(nome, empresa.codigo);
         },
+
         nomePerfil: NOMES_PERFIL[perfil],
-        definirNotificacoes(lista) {
-            notificacoes = lista;
-            desenharNotificacoes();
-        },
+
         reaplicarPermissoes() {
             aplicarPermissoes(document);
         },
