@@ -454,64 +454,18 @@ function buscarServidoresDaEmpresa(idEmpresa) {
     return database.executar(sql);
 }
 
-// Divide uma linha CSV sem separar vírgulas que estejam dentro de um campo entre aspas.
-function separarLinhaCsv(linha) {
-    const valores = [];
-    let valor = "";
-    let entreAspas = false;
-
-    for (let i = 0; i < linha.length; i++) {
-        const caractere = linha[i];
-
-        if (caractere === '"' && entreAspas && linha[i + 1] === '"') {
-            valor += '"';
-            i++;
-        } else if (caractere === '"') {
-            entreAspas = !entreAspas;
-        } else if (caractere === "," && !entreAspas) {
-            valores.push(valor);
-            valor = "";
-        } else {
-            valor += caractere;
-        }
-    }
-
-    valores.push(valor);
-    return valores;
-}
-
-function csvParaLista(texto) {
-    // Usa a primeira linha como cabeçalho e transforma cada linha seguinte em um objeto.
-    const linhas = texto.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
-    if (!linhas.length) return [];
-
-    const colunas = separarLinhaCsv(linhas[0]);
-    const registros = [];
-
-    for (const linha of linhas.slice(1)) {
-        const valores = separarLinhaCsv(linha);
-        const registro = {};
-
-        for (let indice = 0; indice < colunas.length; indice++) {
-            registro[colunas[indice]] = valores[indice] ?? "";
-        }
-
-        registros.push(registro);
-    }
-
+async function lerJsonGold(cliente, bucket, chave) {
+    // Faz GetObject no S3 e converte o conteúdo JSON em uma lista de registros.
+    const resposta = await cliente.send(new aws.GetObjectCommand({ Bucket: bucket, Key: chave }));
+    const registros = JSON.parse(await resposta.Body.transformToString());
+    if (!Array.isArray(registros)) throw new Error(`Gold inválida em ${chave}: esperado um array JSON.`);
     return registros;
 }
 
-async function lerCsvGold(cliente, bucket, chave) {
-    // Faz GetObject no S3 e converte o conteúdo CSV em uma lista de registros.
-    const resposta = await cliente.send(new aws.GetObjectCommand({ Bucket: bucket, Key: chave }));
-    return csvParaLista(await resposta.Body.transformToString());
-}
-
-async function lerCsvGoldOpcional(cliente, bucket, chave) {
+async function lerJsonGoldOpcional(cliente, bucket, chave) {
     // Alguns resumos atuais podem ainda não existir; nesse caso, representa ausência como lista vazia.
     try {
-        return await lerCsvGold(cliente, bucket, chave);
+        return await lerJsonGold(cliente, bucket, chave);
     } catch (erro) {
         if (erro.name === "NoSuchKey" || erro.$metadata?.httpStatusCode === 404) return [];
         throw erro;
@@ -528,20 +482,20 @@ async function buscarMetricasGold(idEmpresa) {
 
     try {
         const [atuais, resumo1h, resumo6h] = await Promise.all([
-            lerCsvGoldOpcional(
+            lerJsonGoldOpcional(
                 cliente,
                 bucket,
-                `gold/${idEmpresa}/atual/resumo_metricas.csv`
+                `gold/${idEmpresa}/atual/resumo_metricas.json`
             ),
-            lerCsvGoldOpcional(
+            lerJsonGoldOpcional(
                 cliente,
                 bucket,
-                `gold/${idEmpresa}/atual/resumo_metricas_1h.csv`
+                `gold/${idEmpresa}/atual/resumo_metricas_1h.json`
             ),
-            lerCsvGoldOpcional(
+            lerJsonGoldOpcional(
                 cliente,
                 bucket,
-                `gold/${idEmpresa}/atual/resumo_metricas_6h.csv`
+                `gold/${idEmpresa}/atual/resumo_metricas_6h.json`
             )
         ]);
         return { atual: atuais, resumo1h, resumo6h, historico: [] };

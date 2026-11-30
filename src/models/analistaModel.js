@@ -2,22 +2,11 @@ var fs = require("fs");
 var path = require("path");
 var database = require("../database/config");
 
-function transformarCsv(texto) {
-    var linhas = texto.trim().split(/\r?\n/);
-    var colunas = linhas[0].split(",");
-    var dados = [];
-
-    for (var i = 1; i < linhas.length; i++) {
-        var valores = linhas[i].split(",");
-        var registro = {};
-
-        for (var j = 0; j < colunas.length; j++) {
-            registro[colunas[j]] = valores[j];
-        }
-
-        dados.push(registro);
+function transformarJson(texto) {
+    var dados = JSON.parse(texto);
+    if (!Array.isArray(dados)) {
+        throw new Error("O arquivo Gold precisa conter uma lista JSON.");
     }
-
     return dados;
 }
 
@@ -41,7 +30,7 @@ function chaveS3DaEmpresa(idEmpresa, chaveConfigurada, nomeArquivo) {
     return prefixo + idEmpresa + "/atual/" + nomeArquivo;
 }
 
-async function lerCsv(nomeArquivo, chaveS3) {
+async function lerJson(nomeArquivo, chaveS3) {
     if (!process.env.BUCKET_GOLD) {
         throw new Error("BUCKET_GOLD não foi configurado.");
     }
@@ -61,7 +50,7 @@ async function lerCsv(nomeArquivo, chaveS3) {
         var resposta = await cliente.send(comando);
         var texto = await resposta.Body.transformToString();
 
-        return transformarCsv(texto);
+        return transformarJson(texto);
     } catch (erro) {
         // Empresas ainda sem arquivos Gold não devem derrubar a dashboard.
         if (erro.name === "NoSuchKey" || erro.$metadata?.httpStatusCode === 404) {
@@ -73,7 +62,7 @@ async function lerCsv(nomeArquivo, chaveS3) {
         cliente.destroy();
     }
 }
-// Busco no banco os hostnames dos servidores encontrados nos registros do CSV.
+// Busco no banco os hostnames dos servidores encontrados nos registros Gold.
 async function incluirNomeDosServidores(registros) {
     var ids = [];
 
@@ -157,24 +146,24 @@ async function buscarMetricas(idEmpresa, idsServidores) {
     var id = idEmpresaSeguro(idEmpresa);
     var arquivos = [
         {
-            nome: "resumo_metricas.csv",
+            nome: "resumo_metricas.json",
             chave: process.env.GOLD_RESUMO_METRICAS
         },
         {
-            nome: "resumo_metricas_1h.csv",
+            nome: "resumo_metricas_1h.json",
             chave: process.env.GOLD_RESUMO_METRICAS_1H
         },
         {
-            nome: "resumo_metricas_6h.csv",
+            nome: "resumo_metricas_6h.json",
             chave: process.env.GOLD_RESUMO_METRICAS_6H
         }
     ];
 
-    // Lê os três CSVs em paralelo; a ordem do array é preservada.
+    // Lê os três JSONs em paralelo; a ordem do array é preservada.
     var conjuntos = await Promise.all(
         arquivos.map(function (arquivo) {
             var chave = chaveS3DaEmpresa(id, arquivo.chave, arquivo.nome);
-            return lerCsv(arquivo.nome, chave);
+            return lerJson(arquivo.nome, chave);
         })
     );
 
@@ -182,7 +171,7 @@ async function buscarMetricas(idEmpresa, idsServidores) {
     // Set evita a busca linear (O(n²)) em dezenas de milhares de linhas.
     var chavesAdicionadas = new Set();
 
-    // Priorizo o CSV principal; depois 1h e 6h se houver linhas duplicadas.
+    // Prioriza o resumo principal; depois 1h e 6h se houver linhas duplicadas.
     for (var i = 0; i < conjuntos.length; i++) {
         for (var j = 0; j < conjuntos[i].length; j++) {
             var linha = conjuntos[i][j];
@@ -206,9 +195,9 @@ async function buscaProcessos(idEmpresa, idsServidores) {
     var chave = chaveS3DaEmpresa(
         id,
         process.env.GOLD_RESUMO_PROCESSOS,
-        "resumo_processos.csv"
+        "resumo_processos.json"
     );
-    var registros = await lerCsv("resumo_processos.csv", chave);
+    var registros = await lerJson("resumo_processos.json", chave);
 
     return incluirNomeDosServidores(filtrarPorServidores(registros, idsServidores));
 }
