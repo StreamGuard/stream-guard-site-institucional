@@ -16,11 +16,16 @@ function autenticar(email, senha) {
 }
 
 function buscarEmpresaPorId(idUsuario) {
+  // Retorna também e-mail e permissão para o controller identificar o perfil root.
   var instrucaoSql = `
-    SELECT fk_empresa AS empresa_id
-    FROM usuario
-    WHERE id_usuario = ${idUsuario}
-      AND ativo = 1;
+    SELECT
+      u.fk_empresa AS empresa_id,
+      u.email,
+      p.nome AS permissao
+    FROM usuario u
+    JOIN permissao p ON p.id_permissao = u.fk_permissao
+    WHERE u.id_usuario = ${idUsuario}
+      AND u.ativo = 1;
   `;
 
   return database.executar(instrucaoSql);

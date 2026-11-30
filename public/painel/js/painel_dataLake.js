@@ -227,6 +227,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         const falhas = temQualidade() && execucoesPeriodo.length
             ? execucoesPeriodo.filter((e) => e.situacao !== "concluida").length
             : null;
+        const totalExecucoes = execucoesPeriodo.length;
+        const detalheExecucoes = totalExecucoes === 1
+            ? "1 execução registrada no período"
+            : `${totalExecucoes} execuções registradas no período`;
         const goldMin = minutosDesde(dados.ultimo_gold_em);
 
         const recorteCrescimento = ultimosDias(dados.crescimento_bronze);
@@ -253,10 +257,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                 silenciosos === null ? "Gold ainda não disponível" : `Sem lote há mais de ${SILENCIO_MIN} min`),
             card(falhas === null ? "" : falhas ? "card-alerta" : "card-verde",
                 "Falhas do ETL", "lake", falhas === null ? "—" : falhas,
-                falhas === null ? "" : `em ${execucoesPeriodo.length}`,
+                falhas === null ? "" : (falhas === 1 ? "falha" : "falhas"),
                 falhas === null
-                    ? (temQualidade() ? `Nenhuma execução em ${rotuloDias(dias)}` : "Qualidade ainda não disponível")
-                    : `Execuções em ${rotuloDias(dias)}`),
+                    ? (temQualidade() ? "Nenhuma execução registrada no período" : "Qualidade ainda não disponível")
+                    : detalheExecucoes),
             card(goldMin === null ? "" : goldMin > GOLD_ATRASADO_MIN ? "card-alerta" : "card-verde",
                 "Último Gold", "lake", goldMin === null ? "—" : Math.round(goldMin),
                 goldMin === null ? "" : "min atrás",

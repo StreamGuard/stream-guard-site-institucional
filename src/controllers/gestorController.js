@@ -59,6 +59,31 @@ async function buscarResumo(req, res) {
 
         let empresaId = Number(usuario[0].empresa_id);
 
+        // Root escolhe a empresa no painel administrativo; os demais usam a própria empresa.
+        let root = String(usuario[0].permissao).toLowerCase() === "root" ||
+            String(usuario[0].email).toLowerCase().includes("@streamguard.com");
+
+        if (root) {
+
+            let empresaSelecionada = Number(req.query.empresaId);
+
+            if (!Number.isSafeInteger(empresaSelecionada) || empresaSelecionada <= 0) {
+                return res.status(400).json({
+                    mensagem: "Selecione uma empresa para consultar a dashboard."
+                });
+            }
+
+            let empresas = await gestorModel.buscarEmpresaPorId(empresaSelecionada);
+
+            if (!empresas || empresas.length === 0) {
+                return res.status(404).json({
+                    mensagem: "Empresa não encontrada."
+                });
+            }
+
+            empresaId = empresaSelecionada;
+        }
+
         let resultado = await gestorModel.buscarMetricasPeriodo(
             empresaId,
             periodo

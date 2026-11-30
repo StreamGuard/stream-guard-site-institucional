@@ -1598,6 +1598,18 @@
 
     // CONSULTA DE HISTÓRICO GOLD POR PERÍODO
 
+    // Empresa escolhida no painel administrativo pelo perfil root.
+    function empresaSelecionadaRoot() {
+        try {
+            let salvo = JSON.parse(localStorage.getItem('streamguard:empresa-selecionada'));
+            let id = salvo && typeof salvo === 'object' ? Number(salvo.id) : Number(salvo);
+
+            return Number.isSafeInteger(id) && id > 0 ? id : null;
+        } catch (erro) {
+            return null;
+        }
+    }
+
     let periodoGestor = '24h';
     let requisicaoPeriodo = 0;
 
@@ -1619,14 +1631,21 @@
         $('statusPeriodoGestor').textContent = 'Consultando histórico operacional de ' + periodoGestor + '...';
 
         try {
-            let resposta = await fetch(
-                '/gestor/resumo?periodo=' + encodeURIComponent(periodoGestor) +
-                '&idUsuario=' + encodeURIComponent(sessionStorage.getItem('ID_USUARIO') || '') +
-                // root escolhe a empresa; os demais perfis o back já descobre pelo usuário
-                (window.SG && SG.perfil === 'root' && SG.empresa.codigo
-                    ? '&empresaId=' + encodeURIComponent(SG.empresa.codigo)
-                    : '')
-            );
+            let parametros =
+                'periodo=' + encodeURIComponent(periodoGestor) +
+                '&idUsuario=' + encodeURIComponent(sessionStorage.getItem('ID_USUARIO') || '');
+
+            // root escolhe a empresa no painel administrativo; os demais perfis
+            // têm a empresa descoberta pelo usuário no backend.
+            if (window.SG && SG.perfil === 'root') {
+                let empresaId = empresaSelecionadaRoot();
+
+                if (empresaId) {
+                    parametros += '&empresaId=' + encodeURIComponent(empresaId);
+                }
+            }
+
+            let resposta = await fetch('/gestor/resumo?' + parametros, { cache: 'no-store' });
 
             let dados = {};
 
@@ -1637,6 +1656,12 @@
             }
 
             if (requisicao !== requisicaoPeriodo) {
+                return;
+            }
+
+            if (resposta.status === 400) {
+                $('statusPeriodoGestor').textContent =
+                    dados.mensagem || 'Selecione uma empresa para consultar a dashboard.';
                 return;
             }
 
