@@ -36,7 +36,6 @@ function atualizarHorarioUltimaMedicao(metricas, idSelecionado) {
 
     for (let i = 0; i < metricas.length; i++) {
         const linha = metricas[i];
-        console.log("Horário recebido do backend:", linha.inicio_periodo);
 
         // Se houver um servidor selecionado, ignora os demais.
         if (
@@ -63,8 +62,6 @@ function atualizarHorarioUltimaMedicao(metricas, idSelecionado) {
         horarioUltimaMedicao.removeAttribute("datetime");
         return;
     }
-    console.log("Último horário encontrado:", new Date(ultimoHorario));
-    console.log("Horário formatado:", new Date(ultimoHorario).toLocaleString("pt-BR"));
     const data = new Date(ultimoHorario);
 
     horarioUltimaMedicao.dateTime = data.toISOString();
@@ -129,6 +126,17 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
                 ultimoHorario !== undefined &&
                 horario >= ultimoHorario - duracaoMs &&
                 horario <= ultimoHorario;
+        });
+    }
+
+    // Pontos que o gráfico histórico realmente desenha para o servidor e período.
+    function pontosDoGraficoHistorico(metricas, periodo, idSelecionado) {
+        return filtrarMetricasPorPeriodo(
+            metricas,
+            periodo,
+            idSelecionado
+        ).filter(function (linha) {
+            return ["USO_CPU", "USO_RAM", "USO_DISCO"].includes(linha.tipo);
         });
     }
 
@@ -210,6 +218,7 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
         // Guardam os servidores, horários e valores que serão usados no gráfico.
         var servidoresDoGrafico = [];
         var horarios = [];
+        var horariosVistos = new Set();
         var valoresPorChave = {};
 
         // Percorre as métricas recebidas do CSV.
@@ -259,7 +268,8 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
             }
 
             // Guarda cada horário uma única vez.
-            if (horarios.indexOf(linha.inicio_periodo) === -1) {
+            if (!horariosVistos.has(linha.inicio_periodo)) {
+                horariosVistos.add(linha.inicio_periodo);
                 horarios.push(linha.inicio_periodo);
             }
 
@@ -357,19 +367,17 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
         textoPeriodo.textContent = periodos[periodo].texto;
 
         if (metricasParaRanking.length > 0) {
-            var pontosDoPeriodo = filtrarMetricasPorPeriodo(
+            var pontosDoPeriodo = pontosDoGraficoHistorico(
                 metricasParaRanking,
                 periodo,
                 filtroServidor.value
-            ).filter(function (linha) {
-                return ["USO_CPU", "USO_RAM", "USO_DISCO"].includes(linha.tipo);
-            });
+            );
 
-            console.log("Pontos do histórico:", {
-                servidor: filtroServidor.value || "Todos",
-                periodo: periodo,
-                quantidade: pontosDoPeriodo.length
-            });
+            // O cabeçalho acompanha o último ponto do gráfico para o período escolhido.
+            atualizarHorarioUltimaMedicao(
+                pontosDoPeriodo,
+                filtroServidor.value
+            );
 
             atualizarGraficoHistorico(
                 pontosDoPeriodo,
@@ -502,6 +510,7 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
 
         var servidores = [];
         var horarios = [];
+        var horariosVistos = new Set();
         var valoresPorChave = {};
 
         // Coleta os servidores e horários das métricas de rede.
@@ -550,7 +559,8 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
             }
 
             // Guarda cada horário uma única vez.
-            if (horarios.indexOf(linha.inicio_periodo) === -1) {
+            if (!horariosVistos.has(linha.inicio_periodo)) {
+                horariosVistos.add(linha.inicio_periodo);
                 horarios.push(linha.inicio_periodo);
             }
 
@@ -612,7 +622,7 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
     let metricasHistorico = [];
     let servidorHistorico = null;
 
-    function atualizarListaIncidentes() {
+    function atualizarListaIncidentes(metricasRecebidas) {
         var lista = document.getElementById("listaIncidentes");
         if (!lista) return;
 
@@ -623,7 +633,7 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
             TAXA_RECEBIMENTO_REDE: "Rede (recebimento)"
         };
 
-        var metricas = filtrarMetricasPorPeriodo(
+        var metricas = metricasRecebidas || filtrarMetricasPorPeriodo(
             metricasParaRanking,
             periodoHistorico,
             filtroServidor.value
@@ -884,27 +894,16 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
                 return;
             }
 
-            console.log(dados)
             metricasParaRanking = dados.metricas;
-
-
-            var idsRecebidos = [];
-
-            for (var i = 0; i < dados.metricas.length; i++) {
-                var id = String(dados.metricas[i].servidor_id);
-
-                if (idsRecebidos.indexOf(id) === -1) {
-                    idsRecebidos.push(id);
-                }
-            }
-
-            console.log("IDs de servidor recebidos:", idsRecebidos);
-
 
             atualizarOpcoesServidores(dados.metricas);
 
             atualizarHorarioUltimaMedicao(
-                dados.metricas,
+                pontosDoGraficoHistorico(
+                    dados.metricas,
+                    periodoHistorico,
+                    filtroServidor.value
+                ),
                 filtroServidor.value
             );
 
@@ -932,13 +931,19 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
 
             // Recalcula o histograma quando a seleção de servidor mudar.
             filtroServidor.addEventListener("change", function () {
-                atualizarHistogramaPorServidor();
-                atualizarGraficosPorServidor();
-
+                // Atualiza o horário primeiro, com os mesmos pontos do gráfico,
+                // para ele refletir a seleção mesmo se algum gráfico falhar.
                 atualizarHorarioUltimaMedicao(
-                    dados.metricas,
+                    pontosDoGraficoHistorico(
+                        dados.metricas,
+                        periodoHistorico,
+                        filtroServidor.value
+                    ),
                     filtroServidor.value
                 );
+
+                atualizarHistogramaPorServidor();
+                atualizarGraficosPorServidor();
             });
 
             // Desenha o histograma inicial com a opção selecionada.
@@ -991,42 +996,21 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
             function atualizarGraficosPorServidor() {
                 var servidorSelecionado = filtroServidor.value;
 
-                var historicoJanela =
-                    filtrarMetricasPorPeriodo(
-                        dados.metricas,
-                        periodoHistorico,
-                        servidorSelecionado
-                    );
+                // Calcula as duas janelas uma única vez e reaproveita nos gráficos.
+                var historicoJanela = filtrarMetricasPorPeriodo(
+                    dados.metricas,
+                    periodoHistorico,
+                    servidorSelecionado
+                );
+                var redeJanela = filtrarMetricasPorPeriodo(
+                    dados.metricas,
+                    periodoTrafegoRede,
+                    servidorSelecionado
+                );
 
-                var redeJanela =
-                    filtrarMetricasPorPeriodo(
-                        dados.metricas,
-                        periodoTrafegoRede,
-                        servidorSelecionado
-                    );
-                function pertenceAoServidorSelecionado(linha) {
-                    return servidorSelecionado === "" ||
-                        String(linha.servidor_id) === servidorSelecionado;
-                }
-
-                console.log("Diagnóstico dos gráficos:", {
-                    servidor: servidorSelecionado || "Todos",
-                    periodo: periodoHistorico,
-                    totalMetricasNaJanela: historicoJanela.length,
-
-                    historicoCPU_RAM_Disco: historicoJanela.filter(function (linha) {
-                        return pertenceAoServidorSelecionado(linha) &&
-                            ["USO_CPU", "USO_RAM", "USO_DISCO"].includes(linha.tipo);
-                    }).length,
-
-                    trafegoRede: redeJanela.filter(function (linha) {
-                        return pertenceAoServidorSelecionado(linha) &&
-                            ["TAXA_ENVIO_REDE", "TAXA_RECEBIMENTO_REDE"].includes(linha.tipo);
-                    }).length,
-
-                    exemploDeHorario: dados.metricas.length
-                        ? dados.metricas[0].inicio_periodo
-                        : "sem métricas"
+                // Pontos usados pelo gráfico histórico.
+                var pontosHistorico = historicoJanela.filter(function (linha) {
+                    return ["USO_CPU", "USO_RAM", "USO_DISCO"].includes(linha.tipo);
                 });
 
                 servidorHistorico = servidorSelecionado;
@@ -1208,14 +1192,7 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
 
                     }
                 }
-                atualizarGraficoTrafego(
-                    filtrarMetricasPorPeriodo(
-                        dados.metricas,
-                        periodoTrafegoRede,
-                        servidorSelecionado
-                    ),
-                    servidorSelecionado
-                );
+                atualizarGraficoTrafego(redeJanela, servidorSelecionado);
 
 
                 function atualizarStatus(nome, valor) {
@@ -1279,15 +1256,8 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
                 }
 
 
-                atualizarGraficoHistorico(
-                    filtrarMetricasPorPeriodo(
-                        dados.metricas,
-                        periodoHistorico,
-                        servidorSelecionado
-                    ),
-                    servidorSelecionado
-                );
-                atualizarListaIncidentes();
+                atualizarGraficoHistorico(pontosHistorico, servidorSelecionado);
+                atualizarListaIncidentes(historicoJanela);
             }
             atualizarGraficosPorServidor();
             atualizarRanking();
@@ -1325,8 +1295,13 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
                     metricasParaRanking = dadosAtualizados.metricas;
 
                     atualizarOpcoesServidores(dadosAtualizados.metricas);
+
                     atualizarHorarioUltimaMedicao(
-                        dadosAtualizados.metricas,
+                        pontosDoGraficoHistorico(
+                            dadosAtualizados.metricas,
+                            periodoHistorico,
+                            filtroServidor.value
+                        ),
                         filtroServidor.value
                     );
 

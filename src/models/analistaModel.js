@@ -2,6 +2,16 @@ var fs = require("fs");
 var path = require("path");
 var database = require("../database/config");
 
+// A dashboard Analista Geral usa apenas estes tipos.
+// Os demais registros do Gold não precisam ser enviados ao navegador.
+var TIPOS_USADOS_NA_DASHBOARD = new Set([
+    "USO_CPU",
+    "USO_RAM",
+    "USO_DISCO",
+    "TAXA_ENVIO_REDE",
+    "TAXA_RECEBIMENTO_REDE"
+]);
+
 //Transformo o conteudo recebido em json
 function transformarJson(texto) {
     var dados = JSON.parse(texto);
@@ -143,6 +153,26 @@ function filtrarPorServidores(registros, idsServidores) {
     });
 }
 
+// Remove os tipos que a dashboard não exibe.
+function filtrarTiposUsados(registros) {
+    return registros.filter(function (registro) {
+        return TIPOS_USADOS_NA_DASHBOARD.has(registro.tipo);
+    });
+}
+
+// A página usa somente estes campos; os demais só aumentam o JSON de resposta.
+function compactarMetricas(registros) {
+    return registros.map(function (registro) {
+        return {
+            servidor_id: registro.servidor_id,
+            inicio_periodo: registro.inicio_periodo,
+            tipo: registro.tipo,
+            media_amostral: registro.media_amostral,
+            nome_servidor: registro.nome_servidor
+        };
+    });
+}
+
 // Lê as métricas da empresa e acrescenta o hostname de cada servidor.
 async function buscarMetricas(idEmpresa, idsServidores) {
     var id = idEmpresaSeguro(idEmpresa);
@@ -189,7 +219,11 @@ async function buscarMetricas(idEmpresa, idsServidores) {
         }
     }
 
-    return incluirNomeDosServidores(filtrarPorServidores(registros, idsServidores));
+    var registrosDaEmpresa = filtrarPorServidores(registros, idsServidores);
+    var registrosUsados = filtrarTiposUsados(registrosDaEmpresa);
+    var registrosComNome = await incluirNomeDosServidores(registrosUsados);
+
+    return compactarMetricas(registrosComNome);
 }
 
 async function buscaProcessos(idEmpresa, idsServidores) {
