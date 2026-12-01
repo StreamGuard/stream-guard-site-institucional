@@ -7,15 +7,53 @@ const buscaRam = document.getElementById("filtroServidorRam");
 const filtroServidor = document.getElementById("filtroServidor");
 const horarioUltimaMedicao = document.getElementById("horarioUltimaMedicao");
 
-function atualizarHorarioUltimaMedicao(metricas) {
+
+// Atualiza visualmente o preenchimento dos círculos de disponibilidade.
+function atualizarCirculoDisponibilidade(id, porcentagem, cor) {
+    var texto = document.getElementById(id);
+
+    if (!texto) return;
+
+    var circulo = texto.closest(".indicador-circular");
+
+    if (!circulo) return;
+
+    // Garante que o valor fique entre 0 e 100.
+    var valor = Math.max(0, Math.min(100, Number(porcentagem) || 0));
+
+    // Converte a porcentagem em graus.
+    var graus = valor * 3.6;
+
+    // Atualiza o preenchimento proporcional ao valor.
+    circulo.style.background = `conic-gradient(
+        ${cor} 0deg ${graus}deg,
+        var(--painel-2, #25263a) ${graus}deg 360deg
+    )`;
+}
+
+function atualizarHorarioUltimaMedicao(metricas, idSelecionado) {
     let ultimoHorario = null;
 
     for (let i = 0; i < metricas.length; i++) {
+        const linha = metricas[i];
+        console.log("Horário recebido do backend:", linha.inicio_periodo);
+
+        // Se houver um servidor selecionado, ignora os demais.
+        if (
+            idSelecionado !== "" &&
+            String(linha.servidor_id) !== String(idSelecionado)
+        ) {
+            continue;
+        }
+
         const horario = new Date(
-            String(metricas[i].inicio_periodo).replace(" ", "T")
+            String(linha.inicio_periodo).replace(" ", "T")
         ).getTime();
 
-        if (Number.isFinite(horario) && (ultimoHorario === null || horario > ultimoHorario)) {
+        if (
+            Number.isFinite(horario) &&
+            (ultimoHorario === null || horario > ultimoHorario)
+        ) {
             ultimoHorario = horario;
         }
     }
@@ -25,7 +63,8 @@ function atualizarHorarioUltimaMedicao(metricas) {
         horarioUltimaMedicao.removeAttribute("datetime");
         return;
     }
-
+    console.log("Último horário encontrado:", new Date(ultimoHorario));
+    console.log("Horário formatado:", new Date(ultimoHorario).toLocaleString("pt-BR"));
     const data = new Date(ultimoHorario);
 
     horarioUltimaMedicao.dateTime = data.toISOString();
@@ -567,7 +606,7 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
         graficoTrafegoRede.data.labels = horarios;
         graficoTrafegoRede.data.datasets = datasets;
         graficoTrafegoRede.resize();
-graficoTrafegoRede.update();
+        graficoTrafegoRede.update();
     }
     let metricasParaRanking = [];
     let metricasHistorico = [];
@@ -847,7 +886,7 @@ graficoTrafegoRede.update();
 
             console.log(dados)
             metricasParaRanking = dados.metricas;
-            atualizarHorarioUltimaMedicao(dados.metricas);
+
 
             var idsRecebidos = [];
 
@@ -863,6 +902,11 @@ graficoTrafegoRede.update();
 
 
             atualizarOpcoesServidores(dados.metricas);
+
+            atualizarHorarioUltimaMedicao(
+                dados.metricas,
+                filtroServidor.value
+            );
 
             function atualizarHistogramaPorServidor() {
                 var idSelecionado = filtroServidor.value;
@@ -890,6 +934,11 @@ graficoTrafegoRede.update();
             filtroServidor.addEventListener("change", function () {
                 atualizarHistogramaPorServidor();
                 atualizarGraficosPorServidor();
+
+                atualizarHorarioUltimaMedicao(
+                    dados.metricas,
+                    filtroServidor.value
+                );
             });
 
             // Desenha o histograma inicial com a opção selecionada.
@@ -1042,6 +1091,7 @@ graficoTrafegoRede.update();
                             var cpuLivre = 100 - usoCpu;
                             document.getElementById("valorLivreCpu").textContent = cpuLivre + "%";
                             document.getElementById("textoLivreCpu").textContent = cpuLivre + "% livres, com uso de " + usoCpu + "%.";
+                            atualizarCirculoDisponibilidade("valorLivreCpu", cpuLivre, "#2de2c0");
                         }
 
                     } else if (linha.tipo === "USO_RAM") {
@@ -1060,6 +1110,7 @@ graficoTrafegoRede.update();
                             document.getElementById("valorLivreRam").textContent = ramLivre + "%";
                             document.getElementById("textoLivreRam").textContent =
                                 ramLivre + "% livres, com uso de " + usoRam + "%.";
+                            atualizarCirculoDisponibilidade("valorLivreRam", ramLivre, "#2de2c0");
                         }
                     } else if (linha.tipo === "USO_DISCO") {
                         var valorDisco = Number(linha.media_amostral);
@@ -1076,6 +1127,7 @@ graficoTrafegoRede.update();
                             var discoLivre = 100 - usoDisco;
                             document.getElementById("valorLivreDisco").textContent = discoLivre + "%";
                             document.getElementById("textoLivreDisco").textContent = discoLivre + "% livres, com uso de " + usoDisco + "%.";
+                            atualizarCirculoDisponibilidade("valorLivreDisco", discoLivre, "#2de2c0");
                         }
 
                     } else if (linha.tipo === "TAXA_RECEBIMENTO_REDE") {
@@ -1096,6 +1148,7 @@ graficoTrafegoRede.update();
                             var redeLivre = 100 - usoRede;
                             document.getElementById("valorLivreRede").textContent = redeLivre + "%";
                             document.getElementById("textoLivreRede").textContent = redeLivre + "% livres, com uso de " + usoRede + "%.";
+                            atualizarCirculoDisponibilidade("valorLivreRede", redeLivre, "#2de2c0");
                         }
 
 
@@ -1112,6 +1165,8 @@ graficoTrafegoRede.update();
                     ultimaRam = calcularMediaUltima("USO_RAM");
                     ultimoDisco = calcularMediaUltima("USO_DISCO");
 
+
+
                     // Converto a média da rede para percentual de uma capacidade de 1 Gbit/s.
                     var mediaRede = calcularMediaUltima("TAXA_RECEBIMENTO_REDE");
                     ultimaRede = mediaRede === null
@@ -1124,6 +1179,7 @@ graficoTrafegoRede.update();
                         document.getElementById("valorLivreCpu").textContent = cpuLivre + "%";
                         document.getElementById("textoLivreCpu").textContent =
                             cpuLivre + "% livres, com uso de " + Math.round(ultimoCpu) + "%.";
+                        atualizarCirculoDisponibilidade("valorLivreCpu", cpuLivre, "#2de2c0");
                     }
 
                     if (ultimaRam !== null) {
@@ -1131,6 +1187,7 @@ graficoTrafegoRede.update();
                         document.getElementById("valorLivreRam").textContent = ramLivre + "%";
                         document.getElementById("textoLivreRam").textContent =
                             ramLivre + "% livres, com uso de " + Math.round(ultimaRam) + "%.";
+                        atualizarCirculoDisponibilidade("valorLivreRam", ramLivre, "#2de2c0");
                     }
 
                     if (ultimoDisco !== null) {
@@ -1138,6 +1195,7 @@ graficoTrafegoRede.update();
                         document.getElementById("valorLivreDisco").textContent = discoLivre + "%";
                         document.getElementById("textoLivreDisco").textContent =
                             discoLivre + "% livres, com uso de " + Math.round(ultimoDisco) + "%.";
+                        atualizarCirculoDisponibilidade("valorLivreDisco", discoLivre, "#2de2c0");
                     }
 
                     if (ultimaRede !== null) {
@@ -1145,6 +1203,9 @@ graficoTrafegoRede.update();
                         document.getElementById("valorLivreRede").textContent = redeLivre + "%";
                         document.getElementById("textoLivreRede").textContent =
                             redeLivre + "% livres, com uso de " + Math.round(ultimaRede) + "%.";
+                        atualizarCirculoDisponibilidade("valorLivreRede", redeLivre, "#2de2c0");
+
+
                     }
                 }
                 atualizarGraficoTrafego(
@@ -1264,7 +1325,10 @@ graficoTrafegoRede.update();
                     metricasParaRanking = dadosAtualizados.metricas;
 
                     atualizarOpcoesServidores(dadosAtualizados.metricas);
-                    atualizarHorarioUltimaMedicao(dadosAtualizados.metricas);
+                    atualizarHorarioUltimaMedicao(
+                        dadosAtualizados.metricas,
+                        filtroServidor.value
+                    );
 
                     // Redesenha os componentes...
 

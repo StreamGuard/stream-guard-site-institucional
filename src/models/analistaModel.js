@@ -2,6 +2,7 @@ var fs = require("fs");
 var path = require("path");
 var database = require("../database/config");
 
+//Transformo o conteudo recebido em json
 function transformarJson(texto) {
     var dados = JSON.parse(texto);
     if (!Array.isArray(dados)) {
@@ -30,6 +31,7 @@ function chaveS3DaEmpresa(idEmpresa, chaveConfigurada, nomeArquivo) {
     return prefixo + idEmpresa + "/atual/" + nomeArquivo;
 }
 
+//busco os arquivos json armazenados no S3
 async function lerJson(nomeArquivo, chaveS3) {
     if (!process.env.BUCKET_GOLD) {
         throw new Error("BUCKET_GOLD não foi configurado.");
