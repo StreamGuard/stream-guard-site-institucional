@@ -224,7 +224,7 @@
       <p class="menu-titulo">Monitoramento</p>
       <nav class="menu">
         ${podeAbrir("analistaGeral") ? item("./painel_analistaGeral.html", "sg-grid", "Analista", "analistaGeral") : ""}
-        ${podeAbrir(paginaDoDashboard()) ? item(DASHBOARD_POR_PERFIL[perfil], "sg-grid", "Gestor", "dashboard") : ""}
+        ${podeAbrir(paginaDoDashboard()) ? item(DASHBOARD_POR_PERFIL[perfil], "sg-gauge", "Gestor", "dashboard") : ""}
         ${podeAbrir("alerta") ? item("./painel_alerta.html", "sg-bell", "Alertas", "alerta") : ""}
         ${podeAbrir("dashIndividual") ? item("./painel_gestor_insight.html", "sg-lightbulb", "Insights", "dashIndividual") : ""}
       </nav>
@@ -397,7 +397,7 @@
     // O título vem do <h1> que já está no HTML da tela.
     const CABECALHOS = {
         analistaGeral:  { icone: "sg-chart",     trilha: ["Monitoramento", "Análise estatística"] },
-        dashGeral:      { icone: "sg-grid",      trilha: ["Monitoramento", "Dashboard Geral"] },
+        dashGeral:      { icone: "sg-gauge",     trilha: ["Monitoramento", "Dashboard do Gestor"] },
         alerta:         { icone: "sg-bell",      trilha: ["Monitoramento", "Alertas"] },
         dashIndividual: { icone: "sg-lightbulb", trilha: ["Monitoramento", "Insights"] },
         config:         { icone: "sg-settings",  trilha: ["Administração", "Configurações"] },

@@ -301,7 +301,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <strong>${maiorPressao ? `${numeroPt(maiorPressao.metrica.media)}%` : '—'}</strong>
                 <small>${maiorPressao ? `${nomesComponentes[maiorPressao.tipo]} · ${escapar(maiorPressao.servidor.nome)} · limite ${numeroPt(maiorPressao.metrica.limite)}%` : 'Aguardando medições recentes e limites'}</small>
             </article>
-            <a class="kpi-saude kpi-configuracoes" href="./painel_config.html#metricas">
+            <a class="kpi-saude kpi-configuracoes" href="./painel_config.html#alertas">
                 <span>Limites de operação <span aria-hidden="true"></span></span>
                 <div class="limites-componentes">${configuracoes}</div>
             </a>`;

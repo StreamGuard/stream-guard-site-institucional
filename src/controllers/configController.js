@@ -330,6 +330,30 @@ async function editarMetrica(req, res) {
     }
 }
 
+async function configurarLimites(req, res) {
+    var idEmpresa = Number(req.body.idEmpresa);
+    var idConfiguracao = Number(req.params.idConfiguracao);
+    if ((typeof req.body.idEmpresa !== "number" && typeof req.body.idEmpresa !== "string") ||
+        !Number.isSafeInteger(idEmpresa) || idEmpresa <= 0 ||
+        !Number.isSafeInteger(idConfiguracao) || idConfiguracao <= 0 ||
+        req.body.limiteMinimo === undefined || req.body.limiteMaximo === undefined) {
+        return res.status(400).json({ mensagem: "Informe a empresa, a configuração e os dois campos de limite." });
+    }
+
+    var limites = validarLimites(req.body.limiteMaximo, req.body.limiteMinimo, "");
+    if (limites.mensagem) return res.status(400).json({ mensagem: limites.mensagem });
+
+    try {
+        var configuracao = await configModel.configurarLimites(idEmpresa, idConfiguracao, limites.minimo, limites.maximo);
+        if (!configuracao) return res.status(404).json({ mensagem: "Configuração de métrica não encontrada nesta empresa." });
+        return res.status(200).json({ mensagem: "Limites de alerta salvos com sucesso.", ...configuracao });
+    } catch (erro) {
+        if (erro.code === "LIMITE_INVALIDO") return res.status(400).json({ mensagem: erro.message });
+        console.error("Erro ao configurar limites de alerta:", erro);
+        return res.status(500).json({ mensagem: "Erro ao salvar os limites de alerta." });
+    }
+}
+
 async function configurarLimitePerdaPacotes(req, res) {
     var idEmpresa = Number(req.body.idEmpresa);
     var idConfiguracao = Number(req.params.idConfiguracao);
@@ -398,6 +422,7 @@ module.exports = {
     excluirFuncionario,
     listarMetricas,
     cadastrarMetrica,
+    configurarLimites,
     configurarLimitePerdaPacotes,
     editarMetrica,
     excluirMetrica,

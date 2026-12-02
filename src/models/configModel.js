@@ -133,6 +133,7 @@ function listarMetricas(idEmpresa) {
             m.nome,
             m.unidade,
             m.tipo AS tipo_metrica,
+            eq.id_equipamentos AS servidor_id,
             eq.hostname AS servidor,
             c.tipo AS tipo_componente,
             cm.id_config_metrica,
@@ -293,6 +294,33 @@ async function editarMetrica(idMetrica, nome, unidade, intervalo, ativa, tipoCom
         SET intervalo_coleta = ${intervalo}, habilitado = ${ativa ? 1 : 0}
         WHERE fk_metrica = ${idMetrica} AND fk_equipamento_componente = ${idEC};
     `);
+}
+
+function configurarLimites(idEmpresa, idConfiguracao, minimo, maximo) {
+    return database.transacao(async function (consultar) {
+        var [configuracao] = await consultar(`
+            SELECT m.unidade
+            FROM config_metrica cm
+            JOIN equipamento_componente ec ON ec.id_equipamento_componente = cm.fk_equipamento_componente
+            JOIN equipamentos eq ON eq.id_equipamentos = ec.fk_equipamento
+            JOIN metrica m ON m.id_metrica = cm.fk_metrica AND m.fk_componente = ec.fk_componente
+            WHERE cm.id_config_metrica = ? AND eq.fk_empresa = ?
+            FOR UPDATE
+        `, [idConfiguracao, idEmpresa]);
+
+        if (!configuracao) return null;
+        // A unidade vem do cadastro, nunca do navegador.
+        if (String(configuracao.unidade).trim() === "%" &&
+            ((minimo !== null && minimo > 100) || (maximo !== null && maximo > 100))) {
+            throw erroNegocio("LIMITE_INVALIDO", "Limites percentuais devem estar entre 0 e 100.");
+        }
+
+        await consultar(`
+            UPDATE config_metrica SET limite_minimo = ?, limite_maximo = ?
+            WHERE id_config_metrica = ?
+        `, [minimo, maximo, idConfiguracao]);
+        return { limiteMinimo: minimo, limiteMaximo: maximo };
+    });
 }
 
 function configurarLimitePerdaPacotes(idEmpresa, idConfiguracao, limite) {
@@ -517,6 +545,7 @@ module.exports = {
     excluirFuncionario,
     listarMetricas,
     cadastrarMetrica,
+    configurarLimites,
     configurarLimitePerdaPacotes,
     editarMetrica,
     excluirMetrica,
