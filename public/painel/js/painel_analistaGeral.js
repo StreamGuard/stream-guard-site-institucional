@@ -908,6 +908,8 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
             );
 
             function atualizarHistogramaPorServidor() {
+
+                
                 var idSelecionado = filtroServidor.value;
                 metricasHistograma = [];
 
@@ -922,11 +924,8 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
                         metricasHistograma.push(linha);
                     }
                 }
-
-                histogramaRam.options.scales.x.title.text =
-                    "Uso de " + componenteHistograma.toUpperCase();
-
                 atualizarHistogramaRam();
+                
             }
 
             // Recalcula o histograma quando a seleção de servidor mudar.
@@ -1413,7 +1412,9 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
         }
     });
 
-    function atualizarHistogramaRam() {
+       function atualizarHistogramaRam() {
+        histogramaRam.options.scales.x.title.text =
+            "Uso de " + componenteHistograma.toUpperCase();
         const valores = [];
 
         const tipos = {
