@@ -1,24 +1,33 @@
 .painel-gerencial {
     --bg: #0c0c18;
-    --side: #121224;
     --panel: #151529;
-    --panel2: #1b1b34;
-    --border: #2a2a45;
+    --panel-elevado: #1b1b34;
+    --border: #2f304b;
     --text: #f0f1fb;
-    --muted: #a5a5bf;
-    --faint: #7d7d9b;
+    --muted: #b8b8ce;
+    --faint: #9999b4;
     --mint: #2de2c0;
-    --orange: #f59a3d;
-    --pink: #ff607b;
-    --blue: #66a8ff;
+    --orange: #f5a34d;
+    --pink: #ff7088;
+    --blue: #75adff;
     --purple: #b095fc;
-    color: var(--text);
-    font: 13.5px/1.5 'Segoe UI', Inter, system-ui, Arial, sans-serif;
     display: block;
     width: 100%;
     max-width: 1650px;
     margin-inline: auto;
-    padding: 22px 30px 55px;
+    padding: 24px 30px 56px;
+    color: var(--text);
+    font: 16px/1.65 'Segoe UI', Inter, system-ui, Arial, sans-serif;
+}
+
+.conteudo > .topo h1 {
+    font-size: clamp(23px, 2vw, 28px);
+    line-height: 1.3;
+}
+
+.conteudo > .topo p {
+    font-size: 15px;
+    line-height: 1.5;
 }
 
 .painel-gerencial button,
@@ -37,1837 +46,223 @@
 .painel-gerencial a:focus-visible,
 .painel-gerencial summary:focus-visible {
     outline: 2px solid var(--mint);
-    outline-offset: 3px
+    outline-offset: 3px;
 }
 
 .painel-gerencial a {
     color: inherit;
-    text-decoration: none
-}
-
-.painel-gerencial svg {
-    display: block
+    text-decoration: none;
 }
 
 .painel-gerencial [hidden] {
-    display: none !important
+    display: none !important;
 }
 
-.painel-gerencial .secao {
-    scroll-margin-top: 95px
-}
-
-.painel-gerencial>.secao:first-of-type {
-    margin-top: 16px
-}
-
-.painel-gerencial .navegacao-gerencial {
-    position: relative;
+.painel-gerencial .cabecalho-pagina,
+.painel-gerencial .titulo-secao,
+.painel-gerencial .titulo-painel {
     display: flex;
-    flex-wrap: nowrap;
-    gap: 7px;
-    overflow-x: auto;
-    margin: 0 0 16px;
-    padding: 3px 1px 8px;
-    scrollbar-width: thin;
-}
-
-.painel-gerencial .navegacao-gerencial a {
-    font-size: 11px;
-    font-weight: 750;
-    white-space: nowrap;
-    padding: 7px 11px;
-    border: 1px solid var(--border);
-    border-radius: 25px;
-    color: var(--muted);
-    background: var(--panel);
-}
-
-.painel-gerencial .navegacao-gerencial a:hover,
-.painel-gerencial .navegacao-gerencial a:focus-visible {
-    border-color: var(--mint);
-    color: var(--mint);
-    background: #1b3330;
-}
-
-.painel-gerencial {
-    max-width: 1650px;
-    margin: auto;
-    padding: 26px 30px 55px
-}
-
-.painel-gerencial .rotulo-superior {
-    font-size: 10px;
-    letter-spacing: 1.6px;
-    color: var(--mint);
-    font-weight: 900;
-    display: flex;
-    align-items: center;
-    gap: 8px
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
 }
 
 .painel-gerencial .cabecalho-pagina {
-    display: flex;
-    justify-content: space-between;
-    gap: 22px;
-    align-items: end
+    margin-bottom: 20px;
 }
 
-.painel-gerencial .cabecalho-pagina h1 {
-    font-size: 27px;
-    letter-spacing: -.95px;
-    line-height: 1.15;
-    margin: 6px 0 7px;
-    font-weight: 850
+.painel-gerencial .titulo-executivo,
+.painel-gerencial .titulo-painel > div {
+    min-width: 0;
 }
 
-.painel-gerencial .cabecalho-pagina p {
+.painel-gerencial .rotulo-superior {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--mint);
+    font-size: 13px;
+    font-weight: 850;
+    letter-spacing: 1.2px;
+}
+
+.painel-gerencial .cabecalho-pagina h1,
+.painel-gerencial .cabecalho-pagina h2 {
+    margin: 4px 0 5px;
+    font-size: clamp(30px, 2.5vw, 38px);
+    line-height: 1.25;
+    letter-spacing: -.6px;
+}
+
+.painel-gerencial .cabecalho-pagina p,
+.painel-gerencial .titulo-secao p,
+.painel-gerencial .titulo-painel p {
+    margin-top: 4px;
     color: var(--muted);
-    font-size: 12px;
-    max-width: 780px
+    font-size: 16px;
+    line-height: 1.55;
 }
 
-.painel-gerencial .acoes {
+.painel-gerencial .acoes,
+.painel-gerencial .acoes-relatorio {
     display: flex;
+    flex-wrap: wrap;
     gap: 9px;
-    flex-wrap: wrap
 }
 
 .painel-gerencial .botao {
-    border: 1px solid #353550;
-    background: #202039;
-    color: var(--text);
-    padding: 9px 12px;
-    border-radius: 8px;
     display: inline-flex;
+    min-height: 40px;
     align-items: center;
+    justify-content: center;
     gap: 8px;
-    font-size: 11.5px;
-    font-weight: 800;
-    white-space: nowrap
+    padding: 9px 13px;
+    border: 1px solid #3b3b59;
+    border-radius: 8px;
+    background: #20203a;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 750;
+    white-space: nowrap;
 }
 
-.painel-gerencial .botao:hover {
-    background: #2b2b48
+.painel-gerencial .botao:hover:not(:disabled) {
+    background: #2b2b49;
+}
+
+.painel-gerencial .botao:disabled {
+    cursor: not-allowed;
+    opacity: .58;
 }
 
 .painel-gerencial .botao.primario {
+    border-color: var(--mint);
     background: var(--mint);
     color: #072b26;
-    border-color: var(--mint)
 }
 
-.painel-gerencial .botao.primario:hover {
-    background: #59f4d7
+.painel-gerencial .botao.primario:hover:not(:disabled) {
+    background: #5af1d5;
 }
 
-.painel-gerencial .botao.secundario {
-    background: transparent
-}
-
-.painel-gerencial .botao svg {
-    width: 15px;
-    height: 15px
-}
-
-.painel-gerencial .barra-filtros {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: end;
-    gap: 14px;
+.painel-gerencial .cartao,
+.painel-gerencial .contexto-analise {
+    min-width: 0;
     border: 1px solid var(--border);
-    border-radius: 11px;
-    padding: 12px 14px;
+    border-radius: 13px;
     background: var(--panel);
-    margin: 23px 0 17px
 }
 
-.painel-gerencial .campo {
+.painel-gerencial .contexto-analise {
+    padding: 21px;
+    background:
+        radial-gradient(ellipse at 95% 0, #1c3736 0, transparent 38%),
+        var(--panel);
+}
+
+.painel-gerencial .titulo-contexto {
+    margin-bottom: 17px;
+}
+
+.painel-gerencial .titulo-contexto h2 {
+    margin-top: 3px;
+    font-size: 21px;
+    line-height: 1.35;
+}
+
+.painel-gerencial .titulo-contexto p {
+    margin-top: 5px;
+    max-width: 850px;
+    color: var(--muted);
+    font-size: 15px;
+}
+
+.painel-gerencial .grade-contexto {
+    display: grid;
+    grid-template-columns: minmax(250px, .8fr) minmax(0, 1.5fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    align-items: start;
+    gap: 13px;
+}
+
+.painel-gerencial .bloco-contexto {
+    min-width: 0;
+    align-self: start;
+    padding: 16px;
+    border: 1px solid #343650;
+    border-radius: 10px;
+    background: rgb(15 15 29 / 55%);
+}
+
+.painel-gerencial .cabecalho-contexto {
     display: flex;
-    flex-direction: column;
-    gap: 5px
-}
-
-.painel-gerencial .campo label {
-    font-size: 9.6px;
-    color: var(--faint);
-    letter-spacing: 1px;
-    font-weight: 800;
-    text-transform: uppercase
-}
-
-.painel-gerencial .campo select,
-.painel-gerencial .campo input {
-    background: #20203d;
-    border: 1px solid #383855;
-    border-radius: 7px;
-    color: var(--text);
-    height: 34px;
-    padding: 0 11px;
-    min-width: 155px;
-    font-size: 11.5px
-}
-
-.painel-gerencial .campo select {
-    min-width: 160px
-}
-
-.painel-gerencial .campo.largo select {
-    min-width: 206px
-}
-
-.painel-gerencial .informacao-filtro {
-    margin-left: auto;
-    align-self: center;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--faint);
-    font-size: 11px
-}
-
-.painel-gerencial .etiqueta-demo {
-    border-radius: 50px;
-    padding: 5px 8px;
-    color: #ffd19d;
-    background: #44321f;
-    border: 1px solid #715332;
-    font-size: 10.2px;
-    font-weight: 800
-}
-
-.painel-gerencial .secao {
-    scroll-margin-top: 90px;
-    margin-top: 25px
-}
-
-.painel-gerencial .titulo-secao {
-    display: flex;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 12px;
-    align-items: end;
-    margin-bottom: 12px
 }
 
-.painel-gerencial .titulo-secao h2 {
-    font-size: 16px;
-    letter-spacing: -.25px
-}
-
-.painel-gerencial .titulo-secao p {
-    color: var(--muted);
-    font-size: 11.5px;
-    margin-top: 3px
-}
-
-.painel-gerencial .dica-secao {
+.painel-gerencial .etiqueta-contexto {
+    display: inline-block;
     color: var(--faint);
-    font-size: 10.5px
+    font-size: 13px;
+    font-weight: 850;
+    letter-spacing: .8px;
 }
 
-.painel-gerencial .cartao {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    min-width: 0
+.painel-gerencial .cabecalho-contexto h3 {
+    margin-top: 4px;
+    font-size: 16px;
 }
 
-.painel-gerencial .visao-geral {
+.painel-gerencial .marcador-contexto {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 13px
-}
-
-.painel-gerencial .cartao-indicador {
-    padding: 17px 17px 15px
-}
-
-.painel-gerencial .titulo-indicador {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    color: #b9b9d0;
-    font-weight: 700;
-    font-size: 11px
-}
-
-.painel-gerencial .icone-indicador {
-    display: grid;
-    place-items: center;
-    background: #242441;
-    border-radius: 8px;
-    width: 28px;
-    height: 28px;
-    font-size: 15px
-}
-
-.painel-gerencial .cartao-indicador strong {
-    font-size: 28px;
-    display: block;
-    letter-spacing: -1px;
-    margin-top: 10px;
-    line-height: 1.2
-}
-
-.painel-gerencial .cartao-indicador strong small {
-    font-weight: 600;
-    font-size: 11px;
-    color: var(--faint)
-}
-
-.painel-gerencial .observacao-indicador {
-    margin-top: 8px;
-    color: var(--muted);
-    font-size: 10.7px
-}
-
-.painel-gerencial .cartao-indicador.destaque {
-    border-color: #2e766b;
-    background: linear-gradient(145deg, #15332f, var(--panel) 75%)
-}
-
-.painel-gerencial .aviso {
-    margin-top: 14px;
-    padding: 11px 15px;
-    border: 1px solid #655036;
-    background: linear-gradient(95deg, #31291e, #211e26);
-    border-radius: 11px;
-    display: flex;
-    align-items: center;
-    gap: 12px
-}
-
-.painel-gerencial .icone-aviso {
     width: 30px;
     height: 30px;
-    border-radius: 8px;
-    background: #533f28;
-    color: #ffbc72;
-    display: grid;
-    place-items: center;
     flex: none;
-    font-size: 17px
-}
-
-.painel-gerencial .aviso div:nth-child(2) {
-    min-width: 0;
-    flex: 1
-}
-
-.painel-gerencial .aviso b {
-    font-size: 11.5px
-}
-
-.painel-gerencial .aviso p {
-    font-size: 10.7px;
-    color: #b8aec2;
-    margin-top: 2px
-}
-
-.painel-gerencial .aviso a {
-    color: var(--mint);
-    font-weight: 800;
-    font-size: 11px;
-    white-space: nowrap
-}
-
-.painel-gerencial .estrutura-decisoes {
-    display: grid;
-    grid-template-columns: minmax(0, 1.87fr) minmax(275px, .93fr);
-    gap: 14px
-}
-
-.painel-gerencial .lista-decisoes {
-    display: grid;
-    gap: 10px
-}
-
-.painel-gerencial .decisao {
-    padding: 15px 16px;
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr);
-    gap: 11px;
-    border-left: 3px solid var(--status, var(--orange))
-}
-
-.painel-gerencial .numero-decisao {
-    display: grid;
     place-items: center;
-    width: 35px;
-    height: 35px;
-    border-radius: 9px;
-    background: #25233b;
-    color: var(--status, var(--orange));
-    font-size: 13px;
-    font-weight: 900
-}
-
-.painel-gerencial .cabecalho-decisao {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    align-items: center
-}
-
-.painel-gerencial .cabecalho-decisao h3 {
-    font-size: 13px
-}
-
-.painel-gerencial .etiqueta-decisao {
-    border: 1px solid;
-    color: var(--status);
-    padding: 2px 7px;
-    border-radius: 40px;
-    font-size: 9px;
-    font-weight: 900;
-    white-space: nowrap
-}
-
-.painel-gerencial .decisao p {
-    color: var(--muted);
-    font-size: 11.3px;
-    margin-top: 5px
-}
-
-.painel-gerencial .evidencia {
-    margin-top: 9px;
-    font-size: 10.8px;
-    color: #bcbcd1;
-    background: #1f1f38;
-    padding: 9px 10px;
-    border-radius: 8px
-}
-
-.painel-gerencial .evidencia b {
-    color: #dedff0
-}
-
-.painel-gerencial .recomendacao {
-    display: flex;
-    gap: 8px;
-    align-items: start;
-    color: #d7d8e9;
-    font-size: 11px;
-    margin-top: 9px
-}
-
-.painel-gerencial .recomendacao span {
-    color: var(--mint);
-    font-weight: 900;
-    flex: none
-}
-
-.painel-gerencial .recomendacao span:last-child {
-    flex: 1;
-    min-width: 0;
-    overflow-wrap: anywhere
-}
-
-.painel-gerencial .acao-inline {
-    margin-top: 11px;
-    border: 1px solid #33584f;
-    background: #203c39;
-    color: var(--mint);
-    font-size: 10.7px;
-    font-weight: 900;
-    border-radius: 7px;
-    padding: 7px 10px
-}
-
-.painel-gerencial .acao-inline:disabled {
-    opacity: .7;
-    cursor: default
-}
-
-.painel-gerencial .plano {
-    padding: 17px;
-    display: flex;
-    flex-direction: column
-}
-
-.painel-gerencial .cabecalho-plano {
-    display: flex;
-    justify-content: space-between;
-    gap: 9px;
-    align-items: start
-}
-
-.painel-gerencial .cabecalho-plano h3 {
-    font-size: 13px
-}
-
-.painel-gerencial .contador {
-    background: #2b2843;
-    color: var(--purple);
-    border-radius: 50px;
-    font-size: 10px;
-    padding: 4px 9px;
-    font-weight: 800
-}
-
-.painel-gerencial .dica-plano {
-    color: var(--muted);
-    font-size: 11px;
-    margin-top: 7px
-}
-
-.painel-gerencial .lista-plano {
-    padding: 0;
-    margin: 14px 0;
-    list-style: none;
-    flex: 1;
-    display: grid;
-    align-content: start;
-    gap: 9px
-}
-
-.painel-gerencial .plano-vazio {
-    border: 1px dashed #444461;
-    border-radius: 9px;
-    padding: 18px 12px;
-    text-align: center;
-    font-size: 11px;
-    color: var(--faint)
-}
-
-.painel-gerencial .item-plano {
-    background: #1e1e38;
-    border: 1px solid #33334d;
-    border-radius: 9px;
-    padding: 11px
-}
-
-.painel-gerencial .cabecalho-item-plano {
-    display: flex;
-    justify-content: space-between;
-    gap: 6px
-}
-
-.painel-gerencial .item-plano strong {
-    font-size: 11px
-}
-
-.painel-gerencial .item-plano p {
-    font-size: 10.5px;
-    color: var(--muted);
-    margin-top: 5px
-}
-
-.painel-gerencial .item-plano button {
-    color: var(--pink);
-    background: none;
-    border: none;
-    font-size: 16px;
-    padding: 0 3px
-}
-
-.painel-gerencial .rodape-plano {
-    padding: 11px;
-    border-radius: 9px;
-    background: #1e1e34;
-    font-size: 10.5px;
-    color: #b2b2cd
-}
-
-.painel-gerencial .rodape-plano strong {
-    color: var(--mint)
-}
-
-.painel-gerencial .grade-componentes {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px
-}
-
-.painel-gerencial .componente {
-    padding: 16px;
-    border: 1px solid var(--border);
-    cursor: pointer;
-    transition: .16s;
-    position: relative;
-    overflow: hidden
-}
-
-.painel-gerencial .componente:hover,
-.painel-gerencial .componente.selecionado {
-    border-color: var(--c)
-}
-
-.painel-gerencial .componente.selecionado {
-    box-shadow: 0 0 0 1px var(--c) inset
-}
-
-.painel-gerencial .cabecalho-componente {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 7px
-}
-
-.painel-gerencial .rotulo-componente {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    font-size: 12px;
-    font-weight: 850
-}
-
-.painel-gerencial .componente .circulo {
-    width: 9px;
-    height: 9px;
-    border-radius: 3px;
-    background: var(--c);
-    display: block
-}
-
-.painel-gerencial .situacao-componente {
-    font-size: 9.7px;
-    font-weight: 800;
-    border-radius: 50px;
-    color: var(--c);
-    background: color-mix(in srgb, var(--c) 10%, transparent);
-    padding: 4px 7px
-}
-
-.painel-gerencial .valor-componente {
-    font-size: 27px;
-    line-height: 1.1;
-    letter-spacing: -1px;
-    font-weight: 850;
-    margin-top: 15px
-}
-
-.painel-gerencial .valor-componente span {
-    font-size: 12px;
-    color: var(--muted);
-    letter-spacing: 0;
-    font-weight: 600
-}
-
-.painel-gerencial .componente .medidor {
-    height: 6px;
-    background: #292943;
-    border-radius: 40px;
-    margin-top: 12px;
-    overflow: hidden
-}
-
-.painel-gerencial .componente .medidor i {
-    height: 100%;
-    display: block;
-    background: var(--c);
-    border-radius: 30px
-}
-
-.painel-gerencial .componente small {
-    display: block;
-    color: var(--muted);
-    margin-top: 10px;
-    font-size: 10.7px
-}
-
-.painel-gerencial .componente .limite-referencia {
-    display: block;
-    font-size: 10px;
-    color: var(--faint);
-    margin-top: 4px
-}
-
-.painel-gerencial .grade-graficos {
-    display: grid;
-    grid-template-columns: minmax(0, 1.75fr) minmax(260px, .8fr);
-    gap: 14px;
-    margin-top: 13px
-}
-
-.painel-gerencial .painel-grafico {
-    padding: 17px 18px
-}
-
-.painel-gerencial .titulo-painel {
-    display: flex;
-    justify-content: space-between;
-    align-items: start;
-    gap: 10px
-}
-
-.painel-gerencial .titulo-painel h3 {
-    font-size: 13px
-}
-
-.painel-gerencial .titulo-painel p {
-    color: var(--muted);
-    font-size: 11px;
-    margin-top: 4px
-}
-
-.painel-gerencial .legenda-grafico {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 7px;
-    margin: 16px 0 2px
-}
-
-.painel-gerencial .seletor-grafico {
-    border: 1px solid #343451;
-    background: #1d1d34;
-    color: var(--muted);
-    padding: 5px 8px;
-    border-radius: 7px;
-    font-size: 10px;
-    display: flex;
-    align-items: center;
-    gap: 6px
-}
-
-.painel-gerencial .seletor-grafico .marcador-legenda {
-    height: 8px;
-    width: 8px;
-    border-radius: 2px;
-    background: var(--c)
-}
-
-.painel-gerencial .seletor-grafico.ligado {
-    border-color: var(--c);
-    color: #f2f3ff;
-    background: #25253b
-}
-
-.painel-gerencial .area-grafico {
-    height: 227px;
-    position: relative;
-    min-width: 0
-}
-
-.painel-gerencial .area-grafico svg {
-    height: 100%;
-    width: 100%
-}
-
-.painel-gerencial .eixo {
-    fill: #8888a7;
-    font-size: 9.8px
-}
-
-.painel-gerencial .linha-grade {
-    stroke: #32324b;
-    stroke-width: 1;
-    stroke-dasharray: 3 5
-}
-
-.painel-gerencial .linha-limite {
-    stroke: #747493;
-    stroke-dasharray: 4 5;
-    opacity: .7
-}
-
-.painel-gerencial .descricao-grafico {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    color: var(--faint);
-    font-size: 10.3px;
-    margin-top: 7px
-}
-
-.painel-gerencial .painel-interpretacao {
-    padding: 18px
-}
-
-.painel-gerencial .painel-interpretacao h3 {
-    font-size: 13px
-}
-
-.painel-gerencial .painel-interpretacao .rotulo-pequeno {
-    font-size: 10px;
-    letter-spacing: .6px;
-    text-transform: uppercase;
-    color: var(--faint);
-    margin-top: 16px
-}
-
-.painel-gerencial .painel-interpretacao .valor-destaque {
-    font-size: 28px;
-    font-weight: 850;
-    margin-top: 4px
-}
-
-.painel-gerencial .painel-interpretacao .interpretacao {
-    font-size: 11px;
-    color: #c5c5d8;
-    margin-top: 9px
-}
-
-.painel-gerencial .bloco-interpretacao {
-    margin-top: 15px;
-    background: #1f203b;
-    border: 1px solid #333454;
-    border-radius: 9px;
-    padding: 12px
-}
-
-.painel-gerencial .bloco-interpretacao b {
-    font-size: 10px;
-    color: var(--mint);
-    letter-spacing: .5px
-}
-
-.painel-gerencial .bloco-interpretacao p {
-    color: var(--muted);
-    font-size: 11px;
-    margin-top: 5px
-}
-
-.painel-gerencial .classificacao {
-    padding: 17px 18px
-}
-
-.painel-gerencial .rolagem-tabela {
-    overflow-x: auto
-}
-
-.painel-gerencial .classificacao table {
-    border-collapse: collapse;
-    width: 100%;
-    margin-top: 10px;
-    min-width: 670px
-}
-
-.painel-gerencial .classificacao th {
-    text-align: left;
-    color: #8d8dac;
-    font-size: 9.8px;
-    letter-spacing: .7px;
-    padding: 10px 9px;
-    border-bottom: 1px solid var(--border);
-    text-transform: uppercase
-}
-
-.painel-gerencial .classificacao td {
-    padding: 10px 9px;
-    border-bottom: 1px solid #25253d;
-    font-size: 11px;
-    color: #c5c5d7
-}
-
-.painel-gerencial .classificacao td b {
-    font-size: 11.5px;
-    color: #fff
-}
-
-.painel-gerencial .classificacao td small {
-    display: block;
-    color: var(--faint);
-    font-size: 10px;
-    margin-top: 3px
-}
-
-.painel-gerencial .classificacao tr:last-child td {
-    border-bottom: none
-}
-
-.painel-gerencial .classificacao tr:hover td {
-    background: #202039
-}
-
-.painel-gerencial .valor-metrica {
-    font-weight: 750;
-    color: #e4e4f0
-}
-
-.painel-gerencial .valor-metrica.valor-critico {
-    color: var(--pink)
-}
-
-.painel-gerencial .valor-metrica.valor-atencao {
-    color: var(--orange)
-}
-
-.painel-gerencial .criticidade {
-    font-size: 9.5px;
-    font-weight: 800;
-    border-radius: 50px;
-    padding: 4px 8px;
-    white-space: nowrap;
-    display: inline-block
-}
-
-.painel-gerencial .criticidade.critico {
-    background: #442337;
-    color: #ff8298
-}
-
-.painel-gerencial .criticidade.atencao {
-    background: #473321;
-    color: #ffc383
-}
-
-.painel-gerencial .criticidade.normal {
-    background: #193830;
-    color: #65eacb
-}
-
-.painel-gerencial .botao-tabela {
-    color: var(--mint);
-    background: transparent;
-    border: 0;
-    padding: 5px 0;
-    font-size: 10.5px;
-    font-weight: 800;
-    white-space: nowrap
-}
-
-.painel-gerencial .grade-custos {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-    gap: 14px
-}
-
-.painel-gerencial .resultado-custos {
-    padding: 19px
-}
-
-.painel-gerencial .destaque-custo {
-    display: flex;
-    align-items: start;
-    justify-content: space-between;
-    gap: 13px
-}
-
-.painel-gerencial .destaque-custo small {
-    color: var(--muted);
-    font-size: 11px
-}
-
-.painel-gerencial .custo-total {
-    font-size: 34px;
-    font-weight: 900;
-    letter-spacing: -1.5px;
-    margin-top: 6px
-}
-
-.painel-gerencial .situacao-custo {
-    color: #a6f9e7;
-    font-size: 10px;
-    border: 1px solid #31554e;
-    border-radius: 50px;
-    padding: 5px 9px;
-    background: #1c3330;
-    white-space: nowrap
-}
-
-.painel-gerencial .cartoes-custos {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 11px;
-    margin-top: 15px
-}
-
-.painel-gerencial .subcartao-custo {
-    background: #1c1c35;
-    border: 1px solid #30304d;
-    border-radius: 9px;
-    padding: 13px
-}
-
-.painel-gerencial .subcartao-custo label {
-    font-size: 10px;
-    color: var(--faint);
-    display: block
-}
-
-.painel-gerencial .subcartao-custo strong {
-    display: block;
-    font-size: 17px;
-    margin-top: 5px
-}
-
-.painel-gerencial .subcartao-custo small {
-    font-size: 10px;
-    color: var(--muted)
-}
-
-.painel-gerencial .subcartao-custo.enfase {
-    background: #19302e;
-    border-color: #2f554e
-}
-
-.painel-gerencial .barra-custos {
-    height: 13px;
-    background: #292941;
-    border-radius: 100px;
-    overflow: hidden;
-    display: flex;
-    margin: 19px 0 10px
-}
-
-.painel-gerencial .segmento-custo {
-    height: 100%;
-    transition: width .3s
-}
-
-.painel-gerencial .linhas-custos {
-    display: grid;
-    gap: 10px
-}
-
-.painel-gerencial .linha-custo {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11.5px;
-    align-items: center
-}
-
-.painel-gerencial .linha-custo i {
-    display: inline-block;
-    height: 9px;
-    width: 9px;
-    border-radius: 3px;
-    margin-right: 9px
-}
-
-.painel-gerencial .linha-custo span {
-    color: #b9b9d0
-}
-
-.painel-gerencial .linha-custo strong {
-    color: #f1f1ff
-}
-
-.painel-gerencial .observacao-calculo {
-    font-size: 10.5px;
-    color: var(--muted);
-    margin-top: 15px;
-    line-height: 1.55
-}
-
-.painel-gerencial .formulario-custos {
-    padding: 18px
-}
-
-.painel-gerencial .formulario-custos h3 {
-    font-size: 13px
-}
-
-.painel-gerencial .formulario-custos>p {
-    font-size: 10.8px;
-    color: var(--muted);
-    margin-top: 5px
-}
-
-.painel-gerencial .controle {
-    margin-top: 17px
-}
-
-.painel-gerencial .cabecalho-controle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 11px
-}
-
-.painel-gerencial .cabecalho-controle label {
-    font-weight: 750
-}
-
-.painel-gerencial .cabecalho-controle output {
-    font-weight: 900;
-    color: var(--mint)
-}
-
-.painel-gerencial .controle p {
-    font-size: 10px;
-    color: var(--faint);
-    margin-top: 5px
-}
-
-.painel-gerencial .controle input[type=range] {
-    display: block;
-    width: 100%;
-    accent-color: var(--mint);
-    margin-top: 9px
-}
-
-.painel-gerencial .avaliacao-cenario {
-    margin-top: 16px;
-    background: #21213c;
-    padding: 11px;
-    border: 1px solid #363657;
-    border-radius: 9px;
-    color: #c8c8de;
-    font-size: 11px
-}
-
-.painel-gerencial .avaliacao-cenario strong {
-    color: var(--orange)
-}
-
-.painel-gerencial details.premissas {
-    margin-top: 15px;
-    border-top: 1px solid #30304b;
-    padding-top: 12px
-}
-
-.painel-gerencial details.premissas summary {
-    cursor: pointer;
-    color: var(--mint);
-    font-size: 11px;
-    font-weight: 850
-}
-
-.painel-gerencial details.premissas p {
-    font-size: 10px;
-    color: var(--muted);
-    margin-top: 8px
-}
-
-.painel-gerencial .grade-premissas {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 9px;
-    margin-top: 11px
-}
-
-.painel-gerencial .grade-premissas label {
-    color: var(--muted);
-    font-size: 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px
-}
-
-.painel-gerencial .grade-premissas input {
-    min-width: 0;
-    width: 100%;
-    background: #23233e;
-    border: 1px solid #41415f;
-    color: #f6f6ff;
-    padding: 8px 9px;
-    border-radius: 7px;
-    font-size: 11.5px
-}
-
-.painel-gerencial .painel-projecoes {
-    padding: 18px;
-    margin-top: 14px
-}
-
-.painel-gerencial .colunas-projecao {
-    display: grid;
-    grid-template-columns: 1fr 1fr 1fr;
-    align-items: end;
-    gap: 18px;
-    margin-top: 16px
-}
-
-.painel-gerencial .coluna-projecao {
-    display: flex;
-    flex-direction: column;
-    gap: 7px
-}
-
-.painel-gerencial .coluna-projecao label {
-    font-size: 10px;
-    color: var(--muted)
-}
-
-.painel-gerencial .area-barra-projecao {
-    height: 106px;
-    border-radius: 6px;
-    border-bottom: 1px solid #383853;
-    display: flex;
-    align-items: end;
-    padding: 3px 8px 0
-}
-
-.painel-gerencial .barra-projecao {
-    width: 100%;
-    border-radius: 5px 5px 0 0;
-    background: var(--blue);
-    min-height: 1px;
-    transition: height .25s
-}
-
-.painel-gerencial .coluna-projecao strong {
-    font-size: 12px
-}
-
-.painel-gerencial .coluna-projecao small {
-    font-size: 10px;
-    color: var(--faint)
-}
-
-.painel-gerencial .descricao-projecao {
-    margin-top: 11px;
-    color: var(--muted);
-    font-size: 10.5px
-}
-
-.painel-gerencial .painel-relatorio {
-    padding: 17px 18px;
-    display: flex;
-    justify-content: space-between;
-    gap: 18px;
-    align-items: center
-}
-
-.painel-gerencial .painel-relatorio h3 {
-    font-size: 13px
-}
-
-.painel-gerencial .painel-relatorio p {
-    font-size: 11px;
-    color: var(--muted);
-    margin-top: 5px;
-    max-width: 680px
-}
-
-.painel-gerencial .acoes-relatorio {
-    display: flex;
-    gap: 9px;
-    flex-wrap: wrap
-}
-
-.painel-gerencial .nota-rodape {
-    margin-top: 22px;
-    color: #8585a6;
-    font-size: 10.6px;
-    padding: 13px 15px;
-    border: 1px dashed #363651;
-    border-radius: 10px;
-    background: #121222
-}
-
-.painel-gerencial .nota-rodape strong {
-    color: #d1d1e7
-}
-
-.painel-gerencial .mensagem-flutuante {
-    position: fixed;
-    right: 23px;
-    bottom: 20px;
-    z-index: 100;
-    background: #213b36;
-    border: 1px solid #367467;
-    color: #d6fff3;
-    border-radius: 10px;
-    padding: 12px 16px;
-    box-shadow: 0 18px 45px #0009;
-    font-size: 11.5px;
-    max-width: 350px
-}
-
-.painel-gerencial .fundo-modal {
-    position: fixed;
-    inset: 0;
-    background: #07070bdc;
-    z-index: 110;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 22px
-}
-
-.painel-gerencial .modal {
-    width: 100%;
-    max-width: 560px;
-    background: #19192e;
-    border: 1px solid #484867;
-    border-radius: 16px;
-    padding: 23px;
-    box-shadow: 0 20px 65px #0009
-}
-
-.painel-gerencial .cabecalho-modal {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px
-}
-
-.painel-gerencial .modal h3 {
-    font-size: 17px
-}
-
-.painel-gerencial .fechar {
-    border: 0;
-    background: #292946;
-    color: #fff;
-    border-radius: 7px;
-    font-size: 20px;
-    width: 32px;
-    height: 32px
-}
-
-.painel-gerencial .modal p {
-    font-size: 12px;
-    color: var(--muted);
-    line-height: 1.75;
-    margin-top: 16px;
-    white-space: pre-wrap
-}
-
-
-/*NAVEGAÇÃO GERENCIAL*/
-
-
-.painel-gerencial .navegacao-gerencial {
-    display: flex;
-    gap: 10px;
-    padding: 12px;
-
-    background-color: var(--panel);
-
-    border: 1px solid var(--border);
-    border-radius: 12px;
-
-    margin-bottom: 20px;
-
-    position: sticky;
-    top: var(--altura-topo);
-    z-index: 30;
-
-    overflow-x: auto;
-    scroll-margin-top: 80px;
-}
-
-
-.painel-gerencial .aba-gerencial {
-    background-color: transparent;
-
-    color: var(--muted);
-
-    border: 1px solid transparent;
     border-radius: 8px;
-
-    padding: 12px 18px;
-
     font-size: 13px;
-    font-weight: 600;
-
-    cursor: pointer;
-    white-space: nowrap;
-
-    transition: 0.2s;
+    font-weight: 850;
 }
 
-
-
-.painel-gerencial .aba-gerencial:hover {
-    background-color: var(--panel2);
-    color: var(--text);
+.painel-gerencial .marcador-contexto.operacional {
+    background: #233040;
+    color: var(--blue);
 }
 
-
-
-.painel-gerencial .aba-gerencial.ativo {
-    background-color: rgba(45, 226, 192, 0.12);
-
-    border-color: var(--mint);
+.painel-gerencial .marcador-contexto.financeiro {
+    background: #1f3934;
     color: var(--mint);
-}
-
-
-
-.painel-gerencial>.barra-filtros {
-    margin-top: 10px;
-    margin-bottom: 22px;
-}
-
-
-
-@media (max-width: 768px) {
-
-    .painel-gerencial .navegacao-gerencial {
-        gap: 5px;
-        padding: 8px;
-    }
-
-    .painel-gerencial .aba-gerencial {
-        font-size: 12px;
-        padding: 10px 12px;
-    }
-
-}
-
-
-.painel-gerencial #billing {
-
-    margin-top: 36px;
-
-    padding-top: 24px;
-
-    border-top: 1px solid var(--border);
-}
-
-
-/* ==========================================
-   ORÇAMENTO E PREVISÃO FINANCEIRA
-   ========================================== */
-
-.painel-gerencial .painel-orcamento {
-    margin-top: 14px;
-    padding: 20px;
-}
-
-.painel-gerencial .painel-orcamento h3 {
-    font-size: 15px;
-    margin-bottom: 8px;
-}
-
-.painel-gerencial .descricao-orcamento {
-    color: var(--muted);
-    font-size: 11px;
-    margin-top: 8px;
-}
-
-.painel-gerencial .campos-orcamento {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 15px;
-    margin-top: 20px;
-}
-
-.painel-gerencial .campos-orcamento label {
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
-    color: var(--muted);
-    font-size: 11px;
-}
-
-.painel-gerencial .campos-orcamento input {
-    background: #23233e;
-    border: 1px solid #41415f;
-    border-radius: 7px;
-    color: var(--text);
-    padding: 10px;
-    width: 100%;
-    min-width: 0;
-}
-
-.painel-gerencial .indicadores-orcamento {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 15px;
-    margin-top: 20px;
-}
-
-.painel-gerencial .indicadores-orcamento div {
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-}
-
-.painel-gerencial .indicadores-orcamento small {
-    color: var(--muted);
-    font-size: 11px;
-}
-
-.painel-gerencial .indicadores-orcamento strong {
-    font-size: 17px;
-}
-
-.painel-gerencial #orcamentoProgresso {
-    width: 100%;
-    height: 12px;
-    margin-top: 15px;
-    accent-color: var(--mint);
-}
-
-.painel-gerencial #orcamentoSituacao {
-    font-size: 11px;
-    font-weight: 700;
-    margin-top: 8px;
-}
-
-.painel-gerencial .titulo-previsao {
-    margin-top: 28px;
-}
-
-.painel-gerencial .previsao-mensal {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 12px;
-    margin-top: 15px;
-}
-
-.painel-gerencial .mes-projetado {
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.painel-gerencial .mes-projetado span {
-    color: var(--muted);
-    font-size: 11px;
-}
-
-.painel-gerencial .mes-projetado strong {
-    color: var(--mint);
-    font-size: 16px;
-}
-
-.painel-gerencial .mes-projetado small {
-    color: var(--orange);
-    font-size: 10px;
-}
-
-@media (max-width: 768px) {
-
-    .painel-gerencial .campos-orcamento,
-    .painel-gerencial .indicadores-orcamento,
-    .painel-gerencial .previsao-mensal {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* ==========================================
-   CUSTOS E INSIGHTS FINANCEIROS
-   ========================================== */
-
-.painel-gerencial #custosComponentes,
-.painel-gerencial #financeiroComponentes {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 15px;
-}
-
-.painel-gerencial .item-financeiro {
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    padding: 15px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
-    overflow-wrap: anywhere;
-}
-
-.painel-gerencial .item-financeiro strong {
-    color: var(--mint);
-    font-size: 15px;
-}
-
-.painel-gerencial .item-financeiro span {
-    color: var(--text);
-    font-size: 12px;
-}
-
-.painel-gerencial .item-financeiro small {
-    color: var(--orange);
-    font-size: 11px;
-}
-
-.painel-gerencial #insightsFinanceiros,
-.painel-gerencial #financeiroInsights {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-top: 15px;
-}
-
-.painel-gerencial .insight-financeiro {
-    background: #21213c;
-    border: 1px solid #363657;
-    border-left: 3px solid var(--mint);
-    border-radius: 8px;
-    padding: 14px;
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-@media (max-width: 768px) {
-
-    .painel-gerencial #custosComponentes,
-    .painel-gerencial #financeiroComponentes {
-        grid-template-columns: 1fr;
-    }
-}
-
-
-@media print {
-
-    .painel-gerencial .secao[hidden] {
-        display: block !important;
-    }
-
-}
-
-@media (max-width:1280px) {
-    .painel-gerencial {
-        padding: 22px 21px 48px
-    }
-
-    .painel-gerencial .estrutura-decisoes {
-        grid-template-columns: 1.4fr 1fr
-    }
-
-    .painel-gerencial .grade-componentes {
-        grid-template-columns: repeat(2, minmax(0, 1fr))
-    }
-}
-
-@media (max-width:950px) {
-    .painel-gerencial .cabecalho-pagina {
-        align-items: flex-start;
-        flex-direction: column
-    }
-
-    .painel-gerencial .informacao-filtro {
-        margin-left: 0
-    }
-
-    .painel-gerencial .visao-geral {
-        grid-template-columns: repeat(2, minmax(0, 1fr))
-    }
-
-    .painel-gerencial .estrutura-decisoes,
-    .painel-gerencial .grade-custos,
-    .painel-gerencial .grade-graficos {
-        grid-template-columns: 1fr
-    }
-
-    .painel-gerencial .plano {
-        min-height: 230px
-    }
-
-    .painel-gerencial .colunas-projecao {
-        max-width: 550px
-    }
-}
-
-@media (max-width:600px) {
-    body[data-pagina="dashIndividual"] .topo-direita .demo-perfil {
-        flex: 0 0 auto;
-        white-space: nowrap
-    }
-
-    .painel-gerencial {
-        padding: 15px 13px 38px
-    }
-
-    .painel-gerencial .cabecalho-pagina h1 {
-        font-size: 23px
-    }
-
-    .painel-gerencial .barra-filtros {
-        gap: 11px
-    }
-
-    .painel-gerencial .campo,
-    .painel-gerencial .campo select,
-    .painel-gerencial .campo.largo select {
-        width: 100%;
-        min-width: 0
-    }
-
-    .painel-gerencial .campo {
-        flex: 1 1 155px
-    }
-
-    .painel-gerencial .visao-geral,
-    .painel-gerencial .grade-componentes {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 8px
-    }
-
-    .painel-gerencial .cartao-indicador {
-        padding: 14px 12px
-    }
-
-    .painel-gerencial .cartao-indicador strong {
-        font-size: 23px
-    }
-
-    .painel-gerencial .cartao-indicador .titulo-indicador {
-        font-size: 10px
-    }
-
-    .painel-gerencial .componente {
-        padding: 13px
-    }
-
-    .painel-gerencial .valor-componente {
-        font-size: 22px
-    }
-
-    .painel-gerencial .decisao {
-        padding: 12px;
-        grid-template-columns: 28px 1fr;
-        gap: 9px
-    }
-
-    .painel-gerencial .numero-decisao {
-        width: 27px;
-        height: 27px
-    }
-
-    .painel-gerencial .cabecalho-decisao {
-        align-items: flex-start;
-        flex-direction: column;
-        gap: 5px
-    }
-
-    .painel-gerencial .titulo-painel {
-        flex-direction: column
-    }
-
-    .painel-gerencial .painel-relatorio {
-        align-items: stretch;
-        flex-direction: column
-    }
-
-    .painel-gerencial .cartoes-custos {
-        gap: 8px
-    }
-
-    .painel-gerencial .custo-total {
-        font-size: 29px
-    }
-
-    .painel-gerencial .titulo-secao {
-        align-items: flex-start;
-        flex-direction: column
-    }
-
-    .painel-gerencial .aviso {
-        align-items: flex-start;
-        flex-wrap: wrap
-    }
-
-    .painel-gerencial .aviso a {
-        white-space: normal
-    }
-}
-
-@media print {
-    body {
-        background: #fff !important;
-        color: #111 !important
-    }
-
-    body .sidebar,
-    body .topo {
-        display: none !important
-    }
-
-    body .conteudo {
-        margin: 0 !important
-    }
-
-    body .painel-gerencial {
-        color: #111 !important;
-        max-width: none;
-        padding: 0 6px
-    }
-
-    .painel-gerencial .navegacao-gerencial,
-    .painel-gerencial .acoes,
-    .painel-gerencial .barra-filtros,
-    .painel-gerencial .botao,
-    .painel-gerencial .acao-inline,
-    .painel-gerencial .seletor-grafico,
-    .painel-gerencial .botao-tabela,
-    .painel-gerencial .acoes-relatorio,
-    .painel-gerencial .mensagem-flutuante,
-    .painel-gerencial .fundo-modal {
-        display: none !important
-    }
-
-    .painel-gerencial .cartao,
-    .painel-gerencial .aviso,
-    .painel-gerencial .nota-rodape {
-        background: #fff !important;
-        border-color: #c3c3c9 !important;
-        break-inside: avoid
-    }
-
-    .painel-gerencial .estrutura-decisoes,
-    .painel-gerencial .grade-custos,
-    .painel-gerencial .grade-graficos {
-        grid-template-columns: 1fr 1fr
-    }
-
-    .painel-gerencial .grade-componentes,
-    .painel-gerencial .visao-geral {
-        grid-template-columns: repeat(4, 1fr)
-    }
-
-    .painel-gerencial .secao {
-        margin-top: 17px;
-        break-inside: avoid
-    }
-
-    .painel-gerencial .decisao p,
-    .painel-gerencial .texto-secundario,
-    .painel-gerencial .nota-rodape {
-        color: #333 !important
-    }
-
-    .painel-gerencial .valor-componente,
-    .painel-gerencial .cartao-indicador strong,
-    .painel-gerencial .custo-total {
-        color: #000 !important
-    }
-
-    .painel-gerencial .painel-relatorio {
-        display: none
-    }
-
-    .painel-gerencial .area-grafico {
-        height: 185px
-    }
-
-    .painel-gerencial .classificacao td,
-    .painel-gerencial .classificacao th {
-        color: #222 !important
-    }
-
-    .painel-gerencial h1,
-    .painel-gerencial h2,
-    .painel-gerencial h3 {
-        color: #111 !important
-    }
-}
-
-/* ==========================================
-   FILTRO DE PERÍODOS DO DATA LAKE
-   ========================================== */
-
-.painel-gerencial #rotuloPeriodoGestor {
-    font-size: 9.6px;
-    color: var(--faint);
-    letter-spacing: 1px;
-    font-weight: 800;
-    text-transform: uppercase;
 }
 
 .painel-gerencial .grupo-periodo-gerencial {
+    display: grid;
+    gap: 7px;
+    margin-top: 17px;
+}
+
+.painel-gerencial #rotuloPeriodoGestor {
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.painel-gerencial .botoes-periodo {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-    margin-top: 3px;
+    gap: 6px;
 }
 
 .painel-gerencial .botao-periodo {
-    border: 1px solid #383855;
+    min-height: 36px;
+    padding: 7px 10px;
+    border: 1px solid #3c3d59;
     border-radius: 7px;
-    background: #20203d;
+    background: #20203a;
     color: var(--muted);
-    font-size: 11px;
+    font-size: 14px;
     font-weight: 750;
-    padding: 8px 11px;
-    min-height: 34px;
     transition: background .15s, color .15s, border-color .15s;
 }
 
@@ -1878,57 +273,714 @@
 
 .painel-gerencial .botao-periodo.ativo,
 .painel-gerencial .botao-periodo[aria-pressed="true"] {
-    color: #072b26;
-    background: var(--mint);
     border-color: var(--mint);
+    background: var(--mint);
+    color: #072b26;
 }
 
-.painel-gerencial #statusPeriodoGestor {
-    max-width: 340px;
-    font-size: 10px;
-    line-height: 1.45;
+.painel-gerencial .status-contexto,
+.painel-gerencial .status-financeiro {
+    margin-top: 10px;
     color: var(--muted);
-    margin: 6px 0 0;
+    font-size: 14px;
+    line-height: 1.5;
     overflow-wrap: anywhere;
 }
 
-/* ==========================================
-   CONFIGURAÇÃO E RETORNO DA API FINANCEIRA
-   ========================================== */
-
-.painel-gerencial .painel-orcamento {
-    min-width: 0;
+.painel-gerencial .resumo-cenario {
+    margin-top: 12px;
+    color: #e1e4f3;
+    font-size: 15px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
 }
 
-.painel-gerencial .painel-orcamento>.titulo-previsao {
-    padding-top: 4px;
-    border-top: 1px solid var(--border);
+.painel-gerencial .nota-cenario {
+    margin-top: 6px;
+    color: var(--faint);
+    font-size: 13px;
+    line-height: 1.5;
 }
 
-.painel-gerencial .campos-orcamento {
+.painel-gerencial details.configuracao-cenario,
+.painel-gerencial details.configuracoes-avancadas,
+.painel-gerencial details.detalhamento-financeiro,
+.painel-gerencial details.premissas {
+    border: 1px solid #343650;
+    border-radius: 9px;
+    background: #19192f;
+}
+
+.painel-gerencial details.configuracao-cenario {
+    margin-top: 14px;
+}
+
+.painel-gerencial details.configuracao-cenario > summary,
+.painel-gerencial details.configuracoes-avancadas > summary,
+.painel-gerencial details.detalhamento-financeiro > summary,
+.painel-gerencial details.premissas > summary {
+    cursor: pointer;
+    padding: 11px 13px;
+    color: var(--mint);
+    font-size: 14px;
+    font-weight: 800;
+}
+
+.painel-gerencial details.configuracao-cenario > summary:hover,
+.painel-gerencial details.configuracoes-avancadas > summary:hover,
+.painel-gerencial details.detalhamento-financeiro > summary:hover,
+.painel-gerencial details.premissas > summary:hover {
+    color: #79f5dc;
+}
+
+.painel-gerencial .conteudo-configuracao {
+    padding: 0 13px 14px;
+}
+
+.painel-gerencial .grade-controles {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    align-content: start;
+    align-items: start;
+    gap: 12px;
 }
 
+.painel-gerencial .grupo-parametros {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #30314a;
+    border-radius: 9px;
+    background: #151529;
+}
+
+.painel-gerencial .grupo-parametros h4,
+.painel-gerencial .titulo-previsao {
+    margin-bottom: 10px;
+    color: #e5e6f5;
+    font-size: 15px;
+}
+
+.painel-gerencial .controle {
+    margin-top: 13px;
+}
+
+.painel-gerencial .cabecalho-controle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    color: #dedff0;
+    font-size: 14px;
+}
+
+.painel-gerencial .cabecalho-controle label {
+    font-weight: 750;
+}
+
+.painel-gerencial .cabecalho-controle output {
+    color: var(--mint);
+    font-weight: 850;
+    white-space: nowrap;
+}
+
+.painel-gerencial .controle input[type="range"] {
+    display: block;
+    width: 100%;
+    margin-top: 9px;
+    accent-color: var(--mint);
+}
+
+.painel-gerencial .controle p,
+.painel-gerencial .descricao-orcamento {
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+.painel-gerencial .campo-parametro {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 11px;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 650;
+}
+
+.painel-gerencial .campo-parametro input,
+.painel-gerencial .grade-premissas input,
+.painel-gerencial .campos-orcamento input {
+    width: 100%;
+    min-width: 0;
+    min-height: 39px;
+    padding: 8px 10px;
+    border: 1px solid #41415f;
+    border-radius: 7px;
+    background: #22223d;
+    color: var(--text);
+    font-size: 15px;
+}
+
+.painel-gerencial .campo-parametro input:focus,
+.painel-gerencial .grade-premissas input:focus,
 .painel-gerencial .campos-orcamento input:focus {
     border-color: var(--mint);
 }
 
-.painel-gerencial .campos-orcamento input:read-only,
+.painel-gerencial .campo-parametro input:read-only,
 .painel-gerencial .grade-premissas input:read-only {
-    opacity: .78;
     cursor: not-allowed;
+    opacity: .78;
 }
 
-.painel-gerencial #custosComponentes,
-.painel-gerencial #financeiroComponentes {
+.painel-gerencial .configuracoes-avancadas {
+    margin-top: 12px;
+    padding: 0 12px 13px;
+}
+
+.painel-gerencial .configuracoes-avancadas > summary {
+    margin-inline: -12px;
+}
+
+.painel-gerencial .grade-premissas,
+.painel-gerencial .campos-orcamento {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 12px;
+}
+
+.painel-gerencial .grade-premissas label,
+.painel-gerencial .campos-orcamento label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.painel-gerencial .configuracoes-avancadas .titulo-previsao {
+    margin-top: 18px;
+    margin-bottom: 3px;
+}
+
+.painel-gerencial .campo-rateio {
+    max-width: 380px;
+}
+
+.painel-gerencial .navegacao-gerencial {
+    position: sticky;
+    top: var(--altura-topo, 0px);
+    z-index: 30;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    margin: 16px 0 20px;
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    background: #141426;
+    scrollbar-width: thin;
+}
+
+.painel-gerencial .aba-gerencial {
+    min-height: 40px;
+    padding: 8px 16px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 750;
+    white-space: nowrap;
+    transition: background .15s, color .15s, border-color .15s;
+}
+
+.painel-gerencial .aba-gerencial:hover {
+    background: var(--panel-elevado);
+    color: var(--text);
+}
+
+.painel-gerencial .aba-gerencial.ativo {
+    border-color: #34796d;
+    background: #1b3632;
+    color: var(--mint);
+}
+
+.painel-gerencial .secao {
+    margin-top: 22px;
+    scroll-margin-top: 95px;
+}
+
+.painel-gerencial .secao[hidden] {
+    display: none;
+}
+
+.painel-gerencial .titulo-secao {
+    margin-bottom: 13px;
+}
+
+.painel-gerencial .titulo-secao h2 {
+    margin-top: 2px;
+    font-size: 24px;
+    line-height: 1.35;
+    letter-spacing: -.25px;
+}
+
+.painel-gerencial .titulo-secao .etiqueta-demo,
+.painel-gerencial .dica-secao {
+    color: var(--faint);
+    font-size: 13px;
+}
+
+.painel-gerencial .etiqueta-demo {
+    padding: 5px 8px;
+    border: 1px solid #715332;
+    border-radius: 50px;
+    background: #44321f;
+    color: #ffd19d;
+    font-size: 13px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.painel-gerencial .visao-geral {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-content: start;
+    align-items: start;
+    gap: 13px;
+}
+
+.painel-gerencial .cartao-indicador {
+    min-width: 0;
+    min-height: 0;
+    align-self: start;
+    padding: 19px;
+}
+
+.painel-gerencial .cartao-indicador.destaque {
+    border-color: #34796d;
+    background: linear-gradient(145deg, #15332f, var(--panel) 78%);
+}
+
+.painel-gerencial .cartao-indicador.alerta-orcamento {
+    border-color: #8b3f56;
+    background: linear-gradient(145deg, #3a202d, var(--panel) 78%);
+}
+
+.painel-gerencial .titulo-indicador {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 9px;
+    color: #d0d1e5;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.painel-gerencial .icone-indicador {
+    display: grid;
+    width: 29px;
+    height: 29px;
+    flex: none;
+    place-items: center;
+    border-radius: 8px;
+    background: #242441;
+    font-size: 16px;
+}
+
+.painel-gerencial .cartao-indicador strong {
+    display: block;
+    margin-top: 13px;
+    font-size: clamp(30px, 2.4vw, 38px);
+    line-height: 1.2;
+    letter-spacing: -.7px;
+    overflow-wrap: anywhere;
+}
+
+.painel-gerencial .observacao-indicador {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.painel-gerencial .valor-secundario {
+    display: block;
+    margin-top: 3px;
+    color: var(--faint);
+    font-size: 13px;
+}
+
+.painel-gerencial .bloco-prioridade {
+    margin-top: 25px;
+}
+
+.painel-gerencial .painel-riscos {
+    display: grid;
+    grid-template-columns: minmax(160px, .6fr) minmax(0, 1.7fr);
+    gap: 16px;
+    align-items: center;
+    padding: 17px;
+}
+
+.painel-gerencial .indicador-risco {
+    padding: 5px 10px;
+}
+
+.painel-gerencial .indicador-risco strong {
+    display: block;
+    margin-top: 7px;
+    color: var(--orange);
+    font-size: 30px;
+    line-height: 1.2;
+}
+
+.painel-gerencial .aviso {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 11px;
+    padding: 12px 14px;
+    border: 1px solid #655036;
+    border-radius: 9px;
+    background: linear-gradient(95deg, #31291e, #211e26);
+}
+
+.painel-gerencial .icone-aviso {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    flex: none;
+    place-items: center;
+    border-radius: 8px;
+    background: #533f28;
+    color: #ffbc72;
+    font-size: 18px;
+}
+
+.painel-gerencial .aviso > div {
+    min-width: 0;
+    flex: 1;
+}
+
+.painel-gerencial .aviso b {
+    font-size: 15px;
+}
+
+.painel-gerencial .aviso p {
+    margin-top: 3px;
+    color: #c9c1b8;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.painel-gerencial .aviso a,
+.painel-gerencial .link-acao {
+    color: var(--mint);
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.painel-gerencial .resumo-recomendacoes {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 17px 19px;
+}
+
+.painel-gerencial .resumo-recomendacoes p {
+    color: #dedff0;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.painel-gerencial .resumo-recomendacoes .link-acao {
+    flex: none;
+}
+
+.painel-gerencial .painel-previsao {
+    padding: 18px;
+    border-color: #344d59;
+    background: linear-gradient(145deg, #172a38, var(--panel) 75%);
+}
+
+.painel-gerencial .titulo-painel {
+    align-items: flex-start;
+}
+
+.painel-gerencial .titulo-painel h3,
+.painel-gerencial .painel-orcamento h3,
+.painel-gerencial .painel-relatorio h3 {
+    font-size: 17px;
+}
+
+.painel-gerencial .previsao-mensal {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 11px;
+    margin-top: 16px;
+}
+
+.painel-gerencial .mes-projetado {
+    display: flex;
+    min-width: 0;
+    min-height: 120px;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 15px;
+    border: 1px solid #344358;
+    border-radius: 9px;
+    background: #1a2134;
+}
+
+.painel-gerencial .mes-projetado span {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.painel-gerencial .mes-projetado strong {
+    color: var(--mint);
+    font-size: 22px;
+    overflow-wrap: anywhere;
+}
+
+.painel-gerencial .mes-projetado small {
+    min-height: 16px;
+    color: var(--orange);
+    font-size: 13px;
+}
+
+.painel-gerencial .grade-custos {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, .9fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    align-items: start;
+    gap: 13px;
+}
+
+.painel-gerencial .grade-previsao-composicao {
+    display: grid;
+    grid-template-columns: minmax(0, .95fr) minmax(0, 1.15fr);
+    grid-auto-rows: max-content;
+    align-content: start;
+    align-items: start;
+    gap: 16px;
+}
+
+.painel-gerencial .grade-previsao-composicao > .bloco-prioridade {
+    align-self: start;
+    margin-top: 0;
+}
+
+.painel-gerencial .grade-previsao-composicao .grade-custos {
+    grid-template-columns: 1fr;
+}
+
+.painel-gerencial .resultado-custos,
+.painel-gerencial .painel-orcamento,
+.painel-gerencial .painel-projecoes {
+    padding: 18px;
+}
+
+.painel-gerencial .destaque-custo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.painel-gerencial .destaque-custo small,
+.painel-gerencial .texto-pequeno {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.painel-gerencial .destaque-custo .texto-pequeno {
+    margin-top: 4px;
+    color: #e1e2f1;
+    font-size: 15px;
+    font-weight: 750;
+}
+
+.painel-gerencial .situacao-custo {
+    padding: 5px 9px;
+    border: 1px solid #31554e;
+    border-radius: 50px;
+    background: #1c3330;
+    color: #a6f9e7;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.painel-gerencial .cartoes-custos {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-    margin-top: 15px;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.painel-gerencial .subcartao-custo {
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid #30304d;
+    border-radius: 9px;
+    background: #1c1c35;
+}
+
+.painel-gerencial .subcartao-custo.enfase {
+    border-color: #2f554e;
+    background: #19302e;
+}
+
+.painel-gerencial .subcartao-custo label,
+.painel-gerencial .subcartao-custo small {
+    display: block;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.painel-gerencial .subcartao-custo strong {
+    display: block;
+    margin: 5px 0;
+    font-size: 20px;
+    overflow-wrap: anywhere;
+}
+
+.painel-gerencial .rotulo-composicao {
+    margin-top: 17px;
+    color: #dfe0ef;
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.painel-gerencial .barra-custos {
+    display: flex;
+    height: 13px;
+    overflow: hidden;
+    margin: 9px 0 12px;
+    border-radius: 99px;
+    background: #292941;
+}
+
+.painel-gerencial .segmento-custo {
+    height: 100%;
+    min-width: 0;
+    transition: width .25s;
+}
+
+.painel-gerencial .linhas-custos {
+    display: grid;
+    gap: 9px;
+}
+
+.painel-gerencial .linha-custo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 14px;
+}
+
+.painel-gerencial .linha-custo > span {
+    color: #c7c8dc;
+}
+
+.painel-gerencial .linha-custo i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    margin-right: 8px;
+    border-radius: 3px;
+}
+
+.painel-gerencial .linha-custo strong {
+    color: #f1f1ff;
+    white-space: nowrap;
+}
+
+.painel-gerencial .observacao-calculo {
+    margin-top: 13px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.painel-gerencial .painel-orcamento progress {
+    width: 100%;
+    height: 12px;
+    margin-top: 13px;
+    accent-color: var(--mint);
+}
+
+.painel-gerencial #orcamentoSituacao {
+    margin-top: 8px;
+    color: var(--mint);
+    font-size: 14px;
+    font-weight: 750;
+}
+
+.painel-gerencial #insightsFinanceiros {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.painel-gerencial .insight-financeiro {
+    padding: 11px 12px;
+    border: 1px solid #363657;
+    border-left: 3px solid var(--orange);
+    border-radius: 8px;
+    background: #21213c;
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+
+.painel-gerencial .detalhamento-financeiro {
+    margin-top: 14px;
+}
+
+.painel-gerencial .detalhamento-financeiro[open] > summary {
+    border-bottom: 1px solid #343650;
+}
+
+.painel-gerencial .detalhamento-financeiro > .descricao-orcamento {
+    padding: 0 13px;
+}
+
+.painel-gerencial #custosComponentes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: max-content;
+    align-content: start;
+    align-items: start;
+    gap: 9px;
+    padding: 12px;
 }
 
 .painel-gerencial .item-financeiro {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    padding: 12px;
+    border: 1px solid var(--border);
     border-left: 3px solid var(--mint);
+    border-radius: 8px;
+    background: var(--panel-elevado);
+    overflow-wrap: anywhere;
 }
 
 .painel-gerencial .item-financeiro:nth-child(2) {
@@ -1943,732 +995,656 @@
     border-left-color: var(--orange);
 }
 
-.painel-gerencial #insightsFinanceiros,
-.painel-gerencial #financeiroInsights {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+.painel-gerencial .item-financeiro strong {
+    color: var(--mint);
+    font-size: 15px;
+}
+
+.painel-gerencial .item-financeiro p {
+    color: #d9daeb;
+    font-size: 13px;
+}
+
+.painel-gerencial .item-financeiro small {
+    color: var(--orange);
+    font-size: 13px;
+}
+
+.painel-gerencial .status-financeiro {
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: var(--panel-elevado);
+}
+
+.painel-gerencial .detalhamento-financeiro > .painel-projecoes {
+    margin: 0 12px 12px;
+    padding: 15px;
+}
+
+.painel-gerencial .colunas-projecao {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: end;
+    gap: 15px;
     margin-top: 15px;
 }
 
-.painel-gerencial .insight-financeiro {
-    border-left-color: var(--orange);
-    overflow-wrap: anywhere;
+.painel-gerencial .coluna-projecao {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 7px;
 }
 
-.painel-gerencial #statusFinanceiro {
-    padding: 9px 11px;
-    margin-top: 12px;
-    border-radius: 7px;
-    border: 1px solid var(--border);
-    background: var(--panel2);
+.painel-gerencial .coluna-projecao label,
+.painel-gerencial .coluna-projecao small {
     color: var(--muted);
-    font-size: 11px;
-    overflow-wrap: anywhere;
+    font-size: 13px;
+    line-height: 1.45;
 }
 
-@media (max-width: 768px) {
-
-    .painel-gerencial #custosComponentes,
-    .painel-gerencial #financeiroComponentes {
-        grid-template-columns: 1fr;
-    }
+.painel-gerencial .coluna-projecao strong {
+    font-size: 15px;
 }
 
-@media (max-width: 600px) {
-    .painel-gerencial .grupo-periodo-gerencial {
-        gap: 6px;
-    }
-
-    .painel-gerencial .botao-periodo {
-        flex: 1 1 auto;
-    }
-
-    .painel-gerencial .campos-orcamento {
-        grid-template-columns: 1fr;
-    }
+.painel-gerencial .area-barra-projecao {
+    display: flex;
+    height: 100px;
+    align-items: flex-end;
+    padding: 3px 8px 0;
+    border-bottom: 1px solid #383853;
+    border-radius: 6px;
 }
 
-@media print {
-
-    .painel-gerencial .item-financeiro,
-    .painel-gerencial .insight-financeiro,
-    .painel-gerencial .mes-projetado,
-    .painel-gerencial #statusFinanceiro {
-        color: #111 !important;
-        background: #fff !important;
-        border-color: #aaa !important;
-        break-inside: avoid;
-    }
-
-    .painel-gerencial .item-financeiro strong,
-    .painel-gerencial .item-financeiro span,
-    .painel-gerencial .item-financeiro small,
-    .painel-gerencial .mes-projetado strong,
-    .painel-gerencial .mes-projetado span {
-        color: #111 !important;
-    }
-
-    .painel-gerencial #statusFinanceiro {
-        display: none !important;
-    }
-
-    .painel-gerencial .painel-orcamento,
-    .painel-gerencial .painel-projecoes {
-        break-inside: auto;
-    }
+.painel-gerencial .barra-projecao {
+    width: 100%;
+    min-height: 1px;
+    border-radius: 5px 5px 0 0;
+    background: var(--blue);
+    transition: height .25s;
 }
 
-/* ==========================================
-   CONFIGURAÇÕES FINANCEIRAS AVANÇADAS
-   ========================================== */
+.painel-gerencial .descricao-projecao {
+    margin-top: 11px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.55;
+}
 
-.painel-gerencial .configuracoes-avancadas {
-    margin-top: 24px;
+.painel-gerencial .estrutura-decisoes {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) minmax(270px, .9fr);
+    align-items: start;
+    gap: 13px;
+}
+
+.painel-gerencial .lista-decisoes {
+    display: grid;
+    gap: 10px;
+}
+
+.painel-gerencial .lista-decisoes > p {
     padding: 16px;
-    background: var(--panel2);
-    border: 1px solid var(--border);
-    border-radius: 10px;
+    border: 1px dashed #444461;
+    border-radius: 9px;
+    color: var(--muted);
+    font-size: 15px;
 }
 
-.painel-gerencial .configuracoes-avancadas summary {
-    cursor: pointer;
+.painel-gerencial .decisao {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr);
+    gap: 12px;
+    padding: 17px;
+    border-left: 3px solid var(--status, var(--orange));
+}
+
+.painel-gerencial .numero-decisao {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    place-items: center;
+    border-radius: 8px;
+    background: #25233b;
+    color: var(--status, var(--orange));
+    font-size: 14px;
+    font-weight: 900;
+}
+
+.painel-gerencial .cabecalho-decisao {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.painel-gerencial .cabecalho-decisao h3 {
+    font-size: 17px;
+}
+
+.painel-gerencial .etiqueta-decisao {
+    padding: 3px 7px;
+    border: 1px solid var(--status, var(--orange));
+    border-radius: 40px;
+    color: var(--status, var(--orange));
+    font-size: 13px;
+    font-weight: 850;
+    white-space: nowrap;
+}
+
+.painel-gerencial .etiqueta-etapa {
+    display: inline-block;
+    margin: 12px 0 3px;
     color: var(--mint);
     font-size: 13px;
-    font-weight: 700;
-    list-style-position: inside;
-}
-
-.painel-gerencial .configuracoes-avancadas summary:hover {
-    color: var(--text);
-}
-
-.painel-gerencial .configuracoes-avancadas .descricao-orcamento {
-    margin-top: 14px;
-    line-height: 1.6;
-}
-
-.painel-gerencial .configuracoes-avancadas .campos-orcamento {
-    margin-top: 16px;
-}
-
-/* ==========================================
-   REFORMAT - ORGANIZAÇÃO FINANCEIRA
-   ========================================== */
-
-.painel-gerencial .detalhamento-financeiro {
-    margin-top: 20px;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    background: var(--panel2);
-}
-
-.painel-gerencial .detalhamento-financeiro summary {
-    cursor: pointer;
-    color: var(--mint);
-    font-size: 13px;
-    font-weight: 700;
-}
-
-.painel-gerencial .detalhamento-financeiro[open] summary {
-    margin-bottom: 16px;
-}
-
-.painel-gerencial .detalhamento-financeiro .painel-projecoes {
-    margin-top: 12px;
-}
-
-/* ==========================================
-   REFORMAT - LEGIBILIDADE
-   ========================================== */
-
-.painel-gerencial .descricao-orcamento {
-    font-size: 12px;
-    line-height: 1.6;
-}
-
-.painel-gerencial .observacao-indicador {
-    font-size: 12px;
-    line-height: 1.5;
+    font-weight: 850;
+    letter-spacing: .6px;
+    text-transform: uppercase;
 }
 
 .painel-gerencial .decisao p {
-    font-size: 12.5px;
-    line-height: 1.7;
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.65;
+    overflow-wrap: anywhere;
 }
 
-.painel-gerencial .controle p {
-    font-size: 12px;
-    line-height: 1.5;
+.painel-gerencial .decisao p strong {
+    color: #e5e6f2;
 }
 
-.painel-gerencial .campos-orcamento label {
-    font-size: 12px;
+.painel-gerencial .evidencia {
+    margin-top: 10px;
+    padding: 10px 11px;
+    border-radius: 8px;
+    background: #1f1f38;
+    color: #dedff0;
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
 }
 
-/* ==========================================
-   REFORMAT - TIPOGRAFIA E LEGIBILIDADE
-   ========================================== */
+.painel-gerencial .evidencia > p {
+    margin-top: 4px;
+}
 
-@media screen {
+.painel-gerencial .recomendacao {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-top: 10px;
+    color: #d7d8e9;
+    font-size: 14px;
+    line-height: 1.6;
+}
 
-    /* CONFIGURAÇÕES GERAIS */
+.painel-gerencial .recomendacao span:first-child {
+    flex: none;
+    color: var(--mint);
+    font-weight: 850;
+}
 
+.painel-gerencial .acao-inline {
+    margin-top: 12px;
+    padding: 8px 10px;
+    border: 1px solid #33584f;
+    border-radius: 7px;
+    background: #203c39;
+    color: var(--mint);
+    font-size: 14px;
+    font-weight: 850;
+}
+
+.painel-gerencial .acao-inline:disabled {
+    cursor: default;
+    opacity: .7;
+}
+
+.painel-gerencial .plano {
+    position: sticky;
+    top: calc(var(--altura-topo, 0px) + 72px);
+    padding: 16px;
+}
+
+.painel-gerencial .cabecalho-plano {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 9px;
+}
+
+.painel-gerencial .cabecalho-plano h3 {
+    margin-top: 4px;
+    font-size: 17px;
+}
+
+.painel-gerencial .dica-plano {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.painel-gerencial .contador {
+    flex: none;
+    padding: 4px 8px;
+    border-radius: 50px;
+    background: #2b2843;
+    color: var(--purple);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.painel-gerencial .lista-plano {
+    display: grid;
+    gap: 8px;
+    align-content: start;
+    margin: 13px 0;
+    padding: 0;
+    list-style: none;
+}
+
+.painel-gerencial .plano-vazio {
+    padding: 16px 11px;
+    border: 1px dashed #444461;
+    border-radius: 9px;
+    color: var(--faint);
+    font-size: 14px;
+    text-align: center;
+}
+
+.painel-gerencial .item-plano {
+    padding: 10px;
+    border: 1px solid #33334d;
+    border-radius: 9px;
+    background: #1e1e38;
+}
+
+.painel-gerencial .cabecalho-item-plano {
+    display: flex;
+    justify-content: space-between;
+    gap: 7px;
+}
+
+.painel-gerencial .item-plano strong {
+    font-size: 14px;
+}
+
+.painel-gerencial .item-plano p {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.painel-gerencial .item-plano button {
+    flex: none;
+    padding: 0 3px;
+    border: 0;
+    background: transparent;
+    color: var(--pink);
+    font-size: 19px;
+}
+
+.painel-gerencial .rodape-plano {
+    padding: 10px;
+    border-radius: 8px;
+    background: #1e1e34;
+    color: #b2b2cd;
+    font-size: 13px;
+    line-height: 1.55;
+}
+
+.painel-gerencial .rodape-plano strong {
+    color: var(--mint);
+}
+
+.painel-gerencial .painel-relatorio {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 19px;
+}
+
+.painel-gerencial .painel-relatorio h3 {
+    margin-top: 5px;
+}
+
+.painel-gerencial .painel-relatorio p {
+    max-width: 750px;
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.painel-gerencial .nota-rodape {
+    margin-top: 22px;
+    padding: 13px 15px;
+    border: 1px dashed #363651;
+    border-radius: 10px;
+    background: #121222;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.painel-gerencial .nota-rodape strong {
+    color: #e0e0f1;
+}
+
+.painel-gerencial .mensagem-flutuante {
+    position: fixed;
+    right: 22px;
+    bottom: 20px;
+    z-index: 100;
+    max-width: 350px;
+    padding: 12px 16px;
+    border: 1px solid #367467;
+    border-radius: 10px;
+    background: #213b36;
+    color: #d6fff3;
+    box-shadow: 0 18px 45px #0009;
+    font-size: 14px;
+}
+
+.painel-gerencial .fundo-modal {
+    position: fixed;
+    z-index: 110;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+    background: #07070bdc;
+}
+
+.painel-gerencial .modal {
+    width: 100%;
+    max-width: 560px;
+    padding: 22px;
+    border: 1px solid #484867;
+    border-radius: 15px;
+    background: #19192e;
+    box-shadow: 0 20px 65px #0009;
+}
+
+.painel-gerencial .cabecalho-modal {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.painel-gerencial .modal h3 {
+    font-size: 19px;
+}
+
+.painel-gerencial .fechar {
+    width: 32px;
+    height: 32px;
+    border: 0;
+    border-radius: 7px;
+    background: #292946;
+    color: #fff;
+    font-size: 22px;
+}
+
+.painel-gerencial .modal p {
+    margin-top: 15px;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.75;
+    white-space: pre-wrap;
+}
+
+@media (max-width: 1120px) {
     .painel-gerencial {
-        font-size: 16px;
-        line-height: 1.6;
-
-        --muted: #b8b8ce;
-        --faint: #a0a0bb;
+        padding-inline: 22px;
     }
 
-
-    /* CABEÇALHO */
-
-    .painel-gerencial .cabecalho-pagina h1 {
-        font-size: 32px;
-        line-height: 1.25;
-    }
-
-    .painel-gerencial .cabecalho-pagina p {
-        font-size: 15px;
-        line-height: 1.6;
-    }
-
-    .painel-gerencial .rotulo-superior {
-        font-size: 12px;
-    }
-
-
-    /* TÍTULOS DAS SEÇÕES */
-
-    .painel-gerencial .titulo-secao h2 {
-        font-size: 22px;
-        line-height: 1.3;
-    }
-
-    .painel-gerencial .titulo-secao p {
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-    .painel-gerencial .dica-secao {
-        font-size: 13px;
-    }
-
-
-    /* NAVEGAÇÃO E BOTÕES */
-
-    .painel-gerencial .aba-gerencial,
-    .painel-gerencial .botao,
-    .painel-gerencial .botao-periodo {
-        font-size: 14px;
-        min-height: 42px;
-    }
-
-    .painel-gerencial .acao-inline {
-        font-size: 14px;
-        padding: 10px 14px;
-    }
-
-
-    /* FILTRO DE PERÍODO */
-
-    .painel-gerencial #rotuloPeriodoGestor {
-        font-size: 13px;
-    }
-
-    .painel-gerencial #statusPeriodoGestor {
-        font-size: 13px;
-        line-height: 1.6;
-        max-width: 450px;
-    }
-
-    .painel-gerencial .informacao-filtro {
-        font-size: 13px;
-    }
-
-    .painel-gerencial .etiqueta-demo {
-        font-size: 12px;
-    }
-
-
-    /* KPIs GERENCIAIS */
-
-    .painel-gerencial .cartao-indicador {
-        padding: 22px;
-    }
-
-    .painel-gerencial .titulo-indicador {
-        font-size: 14px;
-        line-height: 1.5;
-        gap: 10px;
-    }
-
-    .painel-gerencial .cartao-indicador strong {
-        font-size: 32px;
-        line-height: 1.25;
-        overflow-wrap: anywhere;
-    }
-
-    .painel-gerencial .cartao-indicador strong small {
-        font-size: 15px;
-    }
-
-    .painel-gerencial .observacao-indicador {
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-
-    /* RESUMO GERENCIAL */
-
-    .painel-gerencial .aviso b {
-        font-size: 16px;
-    }
-
-    .painel-gerencial .aviso p {
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-    .painel-gerencial .aviso a {
-        font-size: 14px;
-    }
-
-
-    /* INSIGHTS E DECISÕES */
-
-    .painel-gerencial .decisao {
-        padding: 20px;
-        gap: 14px;
-    }
-
-    .painel-gerencial .cabecalho-decisao {
-        flex-wrap: wrap;
-    }
-
-    .painel-gerencial .cabecalho-decisao h3 {
-        font-size: 18px;
-        line-height: 1.4;
-    }
-
-    .painel-gerencial .etiqueta-decisao {
-        font-size: 12px;
-        line-height: 1.4;
-        white-space: normal;
-    }
-
-    .painel-gerencial .decisao p {
-        font-size: 14px;
-        line-height: 1.7;
-        margin-top: 10px;
-    }
-
-    .painel-gerencial .evidencia {
-        font-size: 14px;
-        line-height: 1.7;
-        padding: 14px;
-    }
-
-    .painel-gerencial .recomendacao {
-        font-size: 14px;
-        line-height: 1.7;
-        margin-top: 14px;
-    }
-
-
-    /* PLANO DE AÇÃO */
-
-    .painel-gerencial .cabecalho-plano h3 {
-        font-size: 18px;
-    }
-
-    .painel-gerencial .dica-plano,
-    .painel-gerencial .plano-vazio,
-    .painel-gerencial .item-plano p,
-    .painel-gerencial .rodape-plano {
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-    .painel-gerencial .item-plano strong {
-        font-size: 15px;
-    }
-
-    .painel-gerencial .contador {
-        font-size: 13px;
-    }
-
-
-    /* SIMULADOR FINANCEIRO */
-
-    .painel-gerencial .formulario-custos h3,
-    .painel-gerencial .painel-orcamento h3,
-    .painel-gerencial .titulo-painel h3 {
-        font-size: 18px;
-    }
-
-    .painel-gerencial .formulario-custos > p,
-    .painel-gerencial .controle p,
-    .painel-gerencial .descricao-orcamento,
-    .painel-gerencial .observacao-calculo {
-        font-size: 14px;
-        line-height: 1.7;
-    }
-
-    .painel-gerencial .cabecalho-controle,
-    .painel-gerencial .campos-orcamento label,
-    .painel-gerencial .grade-premissas label {
-        font-size: 14px;
-    }
-
-    .painel-gerencial .campos-orcamento input,
-    .painel-gerencial .grade-premissas input {
-        font-size: 15px;
-        min-height: 42px;
-    }
-
-    .painel-gerencial .configuracoes-avancadas summary,
-    .painel-gerencial .detalhamento-financeiro summary,
-    .painel-gerencial details.premissas summary {
-        font-size: 15px;
-    }
-
-
-    /* RESULTADOS FINANCEIROS */
-
-    .painel-gerencial .custo-total {
-        font-size: 36px;
-    }
-
-    .painel-gerencial .subcartao-custo label,
-    .painel-gerencial .subcartao-custo small,
-    .painel-gerencial .linha-custo {
-        font-size: 14px;
-    }
-
-    .painel-gerencial .item-financeiro {
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-    .painel-gerencial .insight-financeiro {
-        font-size: 14px;
-        line-height: 1.6;
-    }
-
-    .painel-gerencial #statusFinanceiro {
-        font-size: 13px;
-        line-height: 1.6;
-    }
-
-    .painel-gerencial #orcamentoSituacao {
-        font-size: 14px;
-    }
-
-    .painel-gerencial .mes-projetado span,
-    .painel-gerencial .mes-projetado small {
-        font-size: 13px;
-    }
-
-    .painel-gerencial .mes-projetado strong {
-        font-size: 19px;
-    }
-
-
-    /* RELATÓRIOS E RODAPÉ */
-
-    .painel-gerencial .painel-relatorio h3 {
-        font-size: 18px;
-    }
-
-    .painel-gerencial .painel-relatorio p,
-    .painel-gerencial .nota-rodape {
-        font-size: 14px;
-        line-height: 1.7;
-    }
-
-    .painel-gerencial .modal p {
-        font-size: 14px;
-    }
-}
-
-
-/* ==========================================
-   REFORMAT - RESPONSIVIDADE
-   ========================================== */
-
-/* Notebooks e telas intermediárias */
-
-@media screen and (max-width: 1280px) {
-
-    .painel-gerencial .visao-geral {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+    .painel-gerencial .grade-contexto,
+    .painel-gerencial .grade-previsao-composicao,
+    .painel-gerencial .grade-custos {
+        grid-template-columns: 1fr;
     }
 
     .painel-gerencial .estrutura-decisoes {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1.4fr) minmax(250px, .9fr);
+    }
+
+    .painel-gerencial .plano {
+        position: static;
     }
 }
 
-
-/* Celulares e telas estreitas */
-
-@media screen and (max-width: 680px) {
-
-    .painel-gerencial .visao-geral {
+@media (max-width: 800px) {
+    .painel-gerencial .estrutura-decisoes {
         grid-template-columns: 1fr;
+    }
+
+    .painel-gerencial .painel-riscos {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .painel-gerencial .indicador-risco {
+        padding: 2px 3px;
+    }
+
+    .painel-gerencial .painel-relatorio {
+        align-items: stretch;
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 680px) {
+    .painel-gerencial {
+        padding: 16px 13px 38px;
+        font-size: 16px;
+    }
+
+    .painel-gerencial .cabecalho-pagina,
+    .painel-gerencial .titulo-secao {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .painel-gerencial .cabecalho-pagina {
+        gap: 12px;
+    }
+
+    .painel-gerencial .contexto-analise {
+        padding: 14px;
+    }
+
+    .painel-gerencial .grade-controles,
+    .painel-gerencial .visao-geral,
+    .painel-gerencial .previsao-mensal {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-gerencial .cartao-indicador {
+        min-height: 0;
+        padding: 16px;
     }
 
     .painel-gerencial .cartao-indicador strong {
         font-size: 30px;
     }
 
-    .painel-gerencial .cabecalho-decisao {
-        flex-direction: column;
-        align-items: flex-start;
+    .painel-gerencial .botoes-periodo {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
     }
 
-    .painel-gerencial .recomendacao {
+    .painel-gerencial .botao-periodo {
+        padding-inline: 6px;
+    }
+
+    .painel-gerencial .cabecalho-controle {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .painel-gerencial .cabecalho-controle label {
+        min-width: 0;
+        flex: 1 1 125px;
+        overflow-wrap: anywhere;
+    }
+
+    .painel-gerencial .cabecalho-controle output {
+        max-width: 100%;
+        white-space: normal;
+        text-align: right;
+    }
+
+    .painel-gerencial .grade-premissas,
+    .painel-gerencial .campos-orcamento {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .painel-gerencial .resumo-recomendacoes,
+    .painel-gerencial .aviso {
+        align-items: flex-start;
         flex-direction: column;
+    }
+
+    .painel-gerencial .resumo-recomendacoes .link-acao,
+    .painel-gerencial .aviso a {
+        white-space: normal;
+    }
+
+    .painel-gerencial .cartoes-custos {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-gerencial #custosComponentes {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-gerencial .colunas-projecao {
+        grid-template-columns: 1fr;
+    }
+
+    .painel-gerencial .area-barra-projecao {
+        height: 65px;
+    }
+
+    .painel-gerencial .decisao {
+        grid-template-columns: 28px minmax(0, 1fr);
+        gap: 9px;
+        padding: 13px;
+    }
+
+    .painel-gerencial .numero-decisao {
+        width: 27px;
+        height: 27px;
+    }
+
+    .painel-gerencial .cabecalho-decisao {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 5px;
     }
 
     .painel-gerencial .destaque-custo {
         flex-wrap: wrap;
     }
 
-    .painel-gerencial .cartoes-custos {
-        grid-template-columns: 1fr;
+    .painel-gerencial .acoes-relatorio {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .painel-gerencial .acoes-relatorio .botao {
+        width: 100%;
+        white-space: normal;
     }
 }
 
-/* ==========================================
-   REVISÃO DE UX EXECUTIVA
-   ========================================== */
-
-@media screen {
-
+@media print {
     .painel-gerencial {
-        --muted: #bfc2d6;
-        --faint: #aeb2c8;
-        font-size: 15px;
-        line-height: 1.6;
+        max-width: none;
+        padding: 0;
+        color: #111;
+        font-size: 10pt;
     }
 
-    /* Cabeçalho */
-
-    .painel-gerencial .cabecalho-pagina {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 20px;
-        margin-bottom: 22px;
+    .painel-gerencial .navegacao-gerencial,
+    .painel-gerencial .acoes,
+    .painel-gerencial .botao,
+    .painel-gerencial .acao-inline,
+    .painel-gerencial .acoes-relatorio,
+    .painel-gerencial .mensagem-flutuante,
+    .painel-gerencial .fundo-modal {
+        display: none !important;
     }
 
-    .painel-gerencial .titulo-executivo {
-        min-width: 0;
+    .painel-gerencial .secao[hidden] {
+        display: block !important;
     }
 
-    .painel-gerencial .cabecalho-pagina h1 {
-        font-size: 25px;
-        font-weight: 750;
-        letter-spacing: -0.5px;
-        line-height: 1.3;
-        margin: 0 0 5px;
+    .painel-gerencial details:not([open]) > :not(summary) {
+        display: block !important;
     }
 
-    .painel-gerencial .cabecalho-pagina p {
-        font-size: 14px;
-        line-height: 1.6;
-        color: var(--muted);
-        margin: 0;
+    .painel-gerencial .cartao,
+    .painel-gerencial .contexto-analise,
+    .painel-gerencial .bloco-contexto,
+    .painel-gerencial .nota-rodape,
+    .painel-gerencial .aviso,
+    .painel-gerencial .mes-projetado,
+    .painel-gerencial .subcartao-custo,
+    .painel-gerencial .item-financeiro,
+    .painel-gerencial .insight-financeiro,
+    .painel-gerencial .status-financeiro {
+        break-inside: avoid;
+        border-color: #aaa;
+        background: #fff !important;
+        color: #111 !important;
+        box-shadow: none;
     }
 
-    .painel-gerencial .cabecalho-pagina .acoes {
-        flex-shrink: 0;
+    .painel-gerencial .grade-contexto,
+    .painel-gerencial .grade-custos,
+    .painel-gerencial .estrutura-decisoes {
+        grid-template-columns: 1fr 1fr;
     }
-
-    /* Navegação */
-
-    .painel-gerencial .aba-gerencial {
-        font-size: 14px;
-        font-weight: 650;
-        min-height: 42px;
-        padding: 10px 18px;
-    }
-
-    .painel-gerencial .botao {
-        font-size: 13px;
-        min-height: 38px;
-    }
-
-    /* Indicadores executivos */
 
     .painel-gerencial .visao-geral {
-        gap: 14px;
+        grid-template-columns: repeat(3, 1fr);
     }
 
-    .painel-gerencial .cartao-indicador {
-        padding: 20px;
-        min-height: 145px;
+    .painel-gerencial .previsao-mensal {
+        grid-template-columns: repeat(3, 1fr);
     }
 
-    .painel-gerencial .titulo-indicador {
-        font-size: 14px;
-        font-weight: 650;
-        line-height: 1.5;
-        color: #d2d5e5;
+    .painel-gerencial .cartao-indicador strong,
+    .painel-gerencial .item-financeiro strong,
+    .painel-gerencial .mes-projetado strong,
+    .painel-gerencial .custo-total,
+        .painel-gerencial .cabecalho-pagina h1,
+        .painel-gerencial .cabecalho-pagina h2,
+    .painel-gerencial .titulo-secao h2,
+    .painel-gerencial .titulo-painel h3,
+    .painel-gerencial .decisao h3 {
+        color: #111 !important;
     }
 
-    .painel-gerencial .cartao-indicador strong {
-        font-size: clamp(24px, 2.2vw, 32px);
-        font-weight: 750;
-        margin-top: 14px;
-        line-height: 1.25;
-        letter-spacing: -0.5px;
-    }
-
-    .painel-gerencial .observacao-indicador {
-        font-size: 13px;
-        line-height: 1.5;
-        color: var(--muted);
-        margin-top: 10px;
-    }
-
-    .painel-gerencial #kpiRisk {
-        color: var(--orange);
-    }
-
-    /* Histórico operacional */
-
-    .painel-gerencial .barra-filtros {
-        margin: 18px 0 12px;
-        padding: 15px 18px;
-        align-items: center;
-        gap: 18px;
-    }
-
-    .painel-gerencial #rotuloPeriodoGestor {
-        color: var(--text);
-        font-size: 13px;
-        font-weight: 700;
-        letter-spacing: 0;
-        text-transform: none;
-    }
-
-    .painel-gerencial .botao-periodo {
-        font-size: 13px;
-        min-height: 38px;
-        padding: 8px 13px;
-    }
-
-    .painel-gerencial #statusPeriodoGestor {
-        color: var(--muted);
-        font-size: 12px;
-        line-height: 1.5;
-        margin-top: 5px;
-        max-width: 520px;
-    }
-
-    .painel-gerencial .informacao-filtro {
-        flex-wrap: wrap;
-        font-size: 12px;
-        color: var(--muted);
-    }
-
-    .painel-gerencial .etiqueta-demo {
-        font-size: 11px;
-    }
-
-    /* Avisos e recomendações */
-
-    .painel-gerencial .aviso {
-        padding: 15px 18px;
-        margin-top: 12px;
-        flex-wrap: wrap;
-    }
-
-    .painel-gerencial .aviso b {
-        font-size: 15px;
-    }
-
-    .painel-gerencial .aviso p {
-        font-size: 13px;
-        line-height: 1.5;
-        color: #d2c8bb;
-    }
-
-    .painel-gerencial .aviso a {
-        font-size: 13px;
-    }
-
-    /* Seções financeiras */
-
-    .painel-gerencial .titulo-secao h2 {
-        font-size: 22px;
-        font-weight: 750;
-    }
-
+    .painel-gerencial .cabecalho-pagina p,
     .painel-gerencial .titulo-secao p,
-    .painel-gerencial .descricao-orcamento,
-    .painel-gerencial .descricao-projecao,
-    .painel-gerencial .observacao-calculo,
-    .painel-gerencial .controle p,
+    .painel-gerencial .titulo-painel p,
+    .painel-gerencial .observacao-indicador,
     .painel-gerencial .decisao p,
-    .painel-gerencial .painel-relatorio p {
-        font-size: 14px;
-        line-height: 1.6;
-        color: var(--muted);
-    }
-
-    .painel-gerencial .nota-rodape {
-        font-size: 12px;
-        line-height: 1.6;
-        color: var(--muted);
-    }
-
-    .painel-gerencial summary {
-        font-size: 14px;
+    .painel-gerencial .nota-rodape,
+    .painel-gerencial .descricao-orcamento,
+    .painel-gerencial .status-financeiro {
+        color: #333 !important;
     }
 
     .painel-gerencial .secao {
-        margin-top: 28px;
-    }
-}
-
-/* Notebooks e telas intermediárias */
-
-@media screen and (max-width: 1280px) {
-
-    .painel-gerencial .visao-geral {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-/* Telas estreitas */
-
-@media screen and (max-width: 680px) {
-
-    .painel-gerencial .cabecalho-pagina {
-        flex-direction: column;
-        align-items: flex-start;
-    }
-
-    .painel-gerencial .cabecalho-pagina h1 {
-        font-size: 23px;
-    }
-
-    .painel-gerencial .visao-geral {
-        grid-template-columns: 1fr;
-    }
-
-    .painel-gerencial .cartao-indicador {
-        min-height: auto;
-    }
-
-    .painel-gerencial .informacao-filtro {
-        margin-left: 0;
+        margin-top: 15px;
     }
 }
