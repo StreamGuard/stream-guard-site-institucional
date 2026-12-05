@@ -7,9 +7,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Converte três minutos para milissegundos, unidade esperada por setInterval.
     const intervaloAtualizacaoMs = 3 * 60 * 1000;
     let dados = null;
-    let visaoAtual = 'monitoramento';
     let carregando = false;
     let filtroSaude = 'todos';
+    let buscaServidor = '';
+    let servidorSelecionadoId = null;
 
     const escapar = texto => String(texto ?? '').replace(/[&<>"']/g, caractere => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -125,7 +126,11 @@ document.addEventListener('DOMContentLoaded', () => {
     function empresaSelecionadaRoot() {
         try {
             const valor = JSON.parse(localStorage.getItem('streamguard:empresa-selecionada'));
-            return Number.isSafeInteger(Number(valor)) && Number(valor) > 0 ? Number(valor) : null;
+
+            // Formato atual: { id, nome }. Formato antigo: apenas o ID numérico.
+            const id = valor && typeof valor === 'object' ? Number(valor.id) : Number(valor);
+
+            return Number.isSafeInteger(id) && id > 0 ? id : null;
         } catch (erro) {
             return null;
         }
@@ -161,6 +166,10 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!resposta.ok) throw new Error(corpo.mensagem || 'Não foi possível carregar os dados.');
 
             dados = corpo;
+            if (servidorSelecionadoId !== null && !dados.servidores.some(servidor => String(servidor.id) === String(servidorSelecionadoId))) {
+                servidorSelecionadoId = null;
+                filtroSaude = 'todos';
+            }
             window.SG?.usuario && (window.SG.usuario.empresa = corpo.empresa.nome);
             window.SG?.definirEmpresaNoTopo?.(corpo.empresa.nome);
             document.getElementById('empresaAtual').textContent = corpo.empresa.nome;
@@ -212,9 +221,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function servidoresVisiveisPorMedia() {
+        const servidores = ordenarServidoresPorMedia().map(item => item.servidor);
+        if (servidorSelecionadoId === null) return servidores;
+        return servidores.filter(servidor => String(servidor.id) === String(servidorSelecionadoId));
+    }
+
     function prepararCartoesDesempenho() {
         const container = document.getElementById('graficosUtilizacao');
-        const ordenados = ordenarServidoresPorMedia();
+        const ordenados = ordenarServidoresPorMedia().filter(({ servidor }) =>
+            servidorSelecionadoId === null || String(servidor.id) === String(servidorSelecionadoId)
+        );
         // Destrói os gráficos antes de trocar seus elementos canvas no DOM.
         Object.keys(charts).filter(chave => chave.startsWith('horarios_') || chave.startsWith('disco_'))
             .forEach(destruirChart);
@@ -232,7 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
         container.innerHTML = ordenados.map(({ servidor, mediaRecente }, indice) => `
             <article class="grafico-servidor">
                 <header class="grafico-servidor-cabecalho">
-                    <div><span class="eyebrow">${indice === 0 ? 'MAIOR MÉDIA RECENTE' : `SERVIDOR ${String(indice + 1).padStart(2, '0')}`}</span><h3>${escapar(servidor.nome)}</h3><p>${empresa} · Média recente dos componentes: ${mediaRecente === null ? 'sem dados' : `${numeroPt(mediaRecente)}%`}</p></div>
+                    <div><span class="eyebrow">${servidorSelecionadoId !== null ? 'SERVIDOR SELECIONADO' : indice === 0 ? 'MAIOR MÉDIA RECENTE' : `SERVIDOR ${String(indice + 1).padStart(2, '0')}`}</span><h3>${escapar(servidor.nome)}</h3><p>${empresa} · Média recente dos componentes: ${mediaRecente === null ? 'sem dados' : `${numeroPt(mediaRecente)}%`}</p></div>
                 </header>
                 <div class="graficos-servidor">
                     <section class="grafico-card">
@@ -242,8 +259,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     </section>
                     <section class="grafico-card">
                         <div class="titulo-grafico"><div><span class="eyebrow">CAPACIDADE DE ARMAZENAMENTO</span><h4>Ocupação do disco por dia</h4><p>Semana ${inicioSemana}–${fimSemana}</p></div></div>
-                        <div class="legenda"><span><i class="disco"></i>Ocupação observada</span><span><i class="limite"></i>Limite configurado</span></div>
-                        <div class="grafico-container"><canvas id="graficoDisco-${servidor.id}" class="grafico" role="img" aria-label="Ocupação diária observada do disco no servidor ${escapar(servidor.nome)}"></canvas></div>
+                        <div class="legenda"><span><i class="disco"></i>Ocupação diária</span><span><i class="limite"></i>Limite ${numeroPt(Number.isFinite(servidor.limites.Disco?.maximo) ? servidor.limites.Disco.maximo : 90)}%</span></div>
+                        <div class="grafico-container"><canvas id="graficoDisco-${servidor.id}" class="grafico" role="img" aria-label="Ocupação do disco por dia no servidor ${escapar(servidor.nome)}"></canvas></div>
                         <p id="discoVazio-${servidor.id}" class="grafico-vazio" hidden></p>
                     </section>
                 </div>
@@ -261,15 +278,42 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function mostrarResumo() {
         if (!dados) return;
-        const servidoresAlerta = dados.servidores.filter(servidor => ['critico', 'pico'].includes(estadoDoServidor(servidor)));
-        const servidoresSaudaveis = dados.servidores.filter(servidor => estadoDoServidor(servidor) === 'normal');
+        const servidorSelecionado = servidorSelecionadoId === null
+            ? null
+            : dados.servidores.find(servidor => String(servidor.id) === String(servidorSelecionadoId));
+
+        if (servidorSelecionado) {
+            const estado = estadoDoServidor(servidorSelecionado);
+            const status = {
+                critico: 'Crítico',
+                pico: 'Pico detectado',
+                normal: 'Saudável',
+                'sem-dados': 'Sem dados suficientes',
+                'sem-medicoes': 'Sem medições'
+            }[estado];
+            document.getElementById('resumoOperacional').innerHTML = `
+                <section class="servidor-selecionado-resumo ${estado}" role="status">
+                    <div>
+                        <span>${escapar(dados.empresa?.nome || 'Empresa')}</span>
+                        <strong>${escapar(servidorSelecionado.nome)}</strong>
+                        <small>Estado atual: ${status}</small>
+                    </div>
+                    <button id="voltarServidores" type="button">Voltar aos servidores</button>
+                </section>`;
+            document.getElementById('voltarServidores').addEventListener('click', () => {
+                servidorSelecionadoId = null;
+                render();
+            });
+            return;
+        }
+
+        const servidoresMonitorados = dados.servidores.filter(servidor => !servidorSemMedicoes(servidor));
+        const servidoresAlertaMonitorados = servidoresMonitorados.filter(servidor => ['critico', 'pico'].includes(estadoDoServidor(servidor)));
         let maiorPressao = null;
-        const limites = { CPU: [], RAM: [], Disco: [] };
 
         for (const servidor of dados.servidores) {
             for (const tipo of ['CPU', 'RAM', 'Disco']) {
                 const limite = servidor.limites[tipo]?.maximo;
-                if (Number.isFinite(limite) && !limites[tipo].includes(limite)) limites[tipo].push(limite);
                 const metrica = servidor.componentes[tipo];
                 const estado = avaliarComponente(metrica);
                 if (!['normal', 'pico', 'elevado'].includes(estado)) continue;
@@ -279,39 +323,22 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        const configuracoes = ['CPU', 'RAM', 'Disco'].map(tipo => {
-            const valores = limites[tipo];
-            const texto = valores.length === 1 ? `${numeroPt(valores[0])}%` : valores.length ? 'Por servidor' : '—';
-            const configurados = dados.servidores.filter(servidor => Number.isFinite(servidor.limites[tipo]?.maximo)).length;
-            return `<span>${nomesComponentes[tipo]}<b>${texto}</b>${configurados < dados.servidores.length ? `<small>${configurados}/${dados.servidores.length} configurados</small>` : ''}</span>`;
-        }).join('');
+        const totalServidores = dados.servidores.length;
+        const temAlertas = servidoresAlertaMonitorados.length > 0;
         document.getElementById('resumoOperacional').innerHTML = `
-            <button class="kpi-saude kpi-filtro kpi-alerta ${filtroSaude === 'alerta' ? 'selecionada estado-critico' : ''}" type="button" data-filtro-saude="alerta" aria-pressed="${filtroSaude === 'alerta'}">
-                <span>Servidores em alerta</span><strong>${servidoresAlerta.length}</strong>
-            </button>
-            <button class="kpi-saude kpi-filtro kpi-saudavel ${filtroSaude === 'saudavel' ? 'selecionada estado-normal' : ''}" type="button" data-filtro-saude="saudavel" aria-pressed="${filtroSaude === 'saudavel'}">
-                <span>Servidores saudáveis</span><strong>${servidoresSaudaveis.length}</strong>
-            </button>
+            <article class="kpi-saude kpi-alerta ${temAlertas ? '' : 'sem-alertas'}">
+                <span>Servidores em alerta</span><strong>${servidoresAlertaMonitorados.length}/${servidoresMonitorados.length}</strong>
+            </article>
             <article class="kpi-saude ${maiorPressao && maiorPressao.estado !== 'normal' ? 'estado-critico' : ''}">
                 <span title="Maior relação entre uso médio e limite configurado">Recurso mais pressionado</span>
                 <strong>${maiorPressao ? `${numeroPt(maiorPressao.metrica.media)}%` : '—'}</strong>
                 <small>${maiorPressao ? `${nomesComponentes[maiorPressao.tipo]} · ${escapar(maiorPressao.servidor.nome)} · limite ${numeroPt(maiorPressao.metrica.limite)}%` : 'Aguardando medições recentes e limites'}</small>
-            </article>
-            <a class="kpi-saude kpi-configuracoes" href="./painel_config.html#metricas">
-                <span>Limites de operação <span aria-hidden="true"></span></span>
-                <div class="limites-componentes">${configuracoes}</div>
-            </a>`;
+            </article>`;
 
-        document.querySelectorAll('[data-filtro-saude]').forEach(botao => {
-            botao.addEventListener('click', () => {
-                filtroSaude = filtroSaude === botao.dataset.filtroSaude ? 'todos' : botao.dataset.filtroSaude;
-                mostrarResumo();
-                renderizarServidores();
-            });
-        });
     }
 
     function estadoDoServidor(servidor) {
+        if (servidorSemMedicoes(servidor)) return 'sem-medicoes';
         const estados = ['CPU', 'RAM', 'Disco'].map(tipo => avaliarComponente(servidor.componentes[tipo]));
         if (estados.includes('elevado')) return 'critico';
         if (estados.includes('pico')) return 'pico';
@@ -319,22 +346,33 @@ document.addEventListener('DOMContentLoaded', () => {
         return 'sem-dados';
     }
 
+    function servidorSemMedicoes(servidor) {
+        return !['CPU', 'RAM', 'Disco'].some(tipo => Number.isFinite(servidor.componentes[tipo]?.media));
+    }
+
+    function normalizarNomeServidor(nome) {
+        // Permite pesquisar sem diferenciar maiúsculas e acentos.
+        return String(nome ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
     function renderizarServidores() {
         if (!dados) return;
-        document.getElementById('totalServidoresSaude').textContent = `${dados.servidores.length} servidores`;
-        const prioridade = { critico: 0, pico: 1, 'sem-dados': 2, normal: 3 };
+        document.getElementById('filtroEstadoServidor').value = filtroSaude;
+        document.getElementById('controlesServidores').hidden = servidorSelecionadoId !== null;
+        const prioridade = { critico: 0, pico: 1, 'sem-dados': 2, 'sem-medicoes': 3, normal: 4 };
         const servidoresOrdenados = [...dados.servidores].sort((a, b) =>
             prioridade[estadoDoServidor(a)] - prioridade[estadoDoServidor(b)] || a.nome.localeCompare(b.nome, 'pt-BR')
         );
-        const rotulos = {
-            normal: 'Saudável', elevado: 'Uso elevado', pico: 'Pico detectado',
-            'sem-dados': 'Sem medição', 'sem-limite': 'Sem limite', desatualizado: 'Desatualizado'
-        };
-
         const filtrados = servidoresOrdenados.filter(servidor => {
+            if (servidorSelecionadoId !== null) {
+                return String(servidor.id) === String(servidorSelecionadoId);
+            }
+            if (!normalizarNomeServidor(servidor.nome).includes(normalizarNomeServidor(buscaServidor))) return false;
             const estado = estadoDoServidor(servidor);
+            if (estado === 'sem-medicoes' && filtroSaude !== 'sem-medicoes') return false;
             if (filtroSaude === 'alerta') return ['critico', 'pico'].includes(estado);
             if (filtroSaude === 'saudavel') return estado === 'normal';
+            if (filtroSaude === 'sem-medicoes') return estado === 'sem-medicoes';
             return true;
         });
         document.getElementById('servidoresAtuais').innerHTML = filtrados.map(servidor => {
@@ -344,7 +382,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const avaliacao = avaliarComponente(metrica);
                 const limite = metrica?.limite ?? servidor.limites[tipo]?.maximo;
                 const detalhe = metrica
-                    ? `Média ${numeroPt(metrica.media)}% · pico ${Number.isFinite(metrica.maximo) ? numeroPt(metrica.maximo) + '%' : 'indisponível'} · medição ${dataHora(metrica.ultimaAmostra || metrica.inicio)}`
+                    ? `Valor Gold ${numeroPt(metrica.media)}% · máximo do período ${Number.isFinite(metrica.maximo) ? numeroPt(metrica.maximo) + '%' : 'indisponível'} · medição ${dataHora(metrica.ultimaAmostra || metrica.inicio)}`
                     : 'Aguardando coleta';
                 return `<div class="indicador-componente ${avaliacao}" title="${escapar(detalhe)}">
                     <div class="componente-cabecalho"><span>${nomesComponentes[tipo]}</span></div>
@@ -353,14 +391,14 @@ document.addEventListener('DOMContentLoaded', () => {
                     <small>${Number.isFinite(limite) ? `Limite ${numeroPt(limite)}%` : 'Limite não configurado'}${avaliacao === 'pico' && Number.isFinite(metrica.maximo) ? ` · pico ${numeroPt(metrica.maximo)}%` : ''}</small>
                 </div>`;
             }).join('');
-            return `<article class="servidor-atual ${estado}" id="servidor-saude-${servidor.id}">
+            return `<article class="servidor-atual ${estado}" id="servidor-saude-${servidor.id}" data-servidor-id="${servidor.id}" role="button" tabindex="0" aria-label="Abrir monitoramento, desempenho e rede de ${escapar(servidor.nome)}">
                 <div class="servidor-identidade">
                     <div><span class="servidor-plataforma">${escapar(dados.empresa?.nome || '')}</span><strong>${escapar(servidor.nome)}</strong></div>
                 </div>
                 <div class="componentes-atuais">${componentes}</div>
-                <span class="resumo-servidor">${servidor.ultimaMedicao || servidor.ultimaAmostra ? `Medição ${escapar(dataHora(servidor.ultimaMedicao || servidor.ultimaAmostra))}` : 'Aguardando primeira medição'}</span>
+                <span class="resumo-servidor">Último valor disponível no Gold · ${servidor.ultimaMedicao || servidor.ultimaAmostra ? `coleta ${escapar(dataHora(servidor.ultimaMedicao || servidor.ultimaAmostra))}` : 'aguardando primeira medição'}</span>
             </article>`;
-        }).join('') || `<p class="sem-dados">${filtroSaude === 'alerta' ? 'Nenhum servidor em alerta.' : filtroSaude === 'saudavel' ? 'Nenhum servidor saudável.' : 'Nenhum servidor cadastrado nesta empresa.'}</p>`;
+        }).join('') || `<p class="sem-dados">${dados.servidores.length ? 'Nenhum servidor encontrado com os filtros selecionados.' : 'Nenhum servidor cadastrado nesta empresa.'}</p>`;
     }
 
     const marcadoresPerda = {
@@ -389,7 +427,9 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     function servidoresRedeOrdenados() {
-        const servidores = dados.servidoresRede || dados.servidores;
+        const servidores = servidorSelecionadoId === null
+            ? dados.servidoresRede || dados.servidores
+            : dados.servidores.filter(servidor => String(servidor.id) === String(servidorSelecionadoId));
         return servidores.map(servidor => {
             const amostras = (dados.rede || []).filter(amostra =>
                 amostra.servidorId === servidor.id && Number.isFinite(amostra.perdaPacotes) && dataLocal(amostra.inicio)
@@ -422,7 +462,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <article class="grafico-rede-servidor">
                 <header class="titulo-grafico">
                     <div><span class="servidor-plataforma">${empresa}</span><h4>${escapar(servidor.nome)}</h4><p>${maiorPerda === null ? 'Sem medições recentes' : `Maior perda observada: ${numeroPt(maiorPerda)}%`}</p></div>
-                    <span class="tag">${indice === 0 ? 'Maior perda recente' : 'Últimos 30 min'}</span>
+                    <span class="tag">${servidorSelecionadoId !== null ? 'Servidor selecionado' : indice === 0 ? 'Maior perda recente' : 'Últimos 30 min'}</span>
                 </header>
                 <div class="grafico-container grafico-rede-container"><canvas id="graficoRede-${servidor.id}" class="grafico" role="img" aria-label="Perda de pacotes observada no servidor ${escapar(servidor.nome)}"></canvas></div>
                 <p id="redeVazio-${servidor.id}" class="grafico-vazio" hidden></p>
@@ -496,7 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderizarUtilizacao() {
         const tipo = document.getElementById('componente').value;
-        const servidores = ordenarServidoresPorMedia().map(item => item.servidor);
+        const servidores = servidoresVisiveisPorMedia();
         const nomesFaixas = ['00–06h', '06–12h', '12–18h', '18–24h'];
         servidores.forEach(servidor => {
             const registros = (dados?.utilizacao || []).filter(item => item.servidorId === servidor.id && item.tipo === tipo);
@@ -527,10 +567,12 @@ document.addEventListener('DOMContentLoaded', () => {
             options.plugins.tooltip.callbacks = {
                 title: itens => itens.length ? itens[0].raw.faixa : '',
                 label: contexto => `${contexto.dataset.label}: ${numeroPt(contexto.parsed.y)}%`,
-                afterLabel: contexto => {
-                    const valor = contexto.raw;
-                    const pico = valor.pico === null ? 'Pico indisponível' : `Pico observado: ${numeroPt(valor.pico)}%`;
-                    return [pico, `${valor.amostras} amostras`];
+                afterBody: itens => {
+                    if (!itens.length) return [];
+                    const valor = itens[0].raw;
+                    return valor.pico === null
+                        ? ['Pico indisponível', `${valor.amostras} amostras`]
+                        : [`${valor.amostras} amostras`];
                 }
             };
             plotarGrafico(chave, canvasId, {
@@ -550,7 +592,26 @@ document.addEventListener('DOMContentLoaded', () => {
                         borderColor: cores[tipo],
                         borderWidth: 1,
                         borderRadius: 5,
-                        maxBarThickness: 42
+                        maxBarThickness: 42,
+                        grouped: false,
+                        order: 0
+                    }, {
+                        label: `Pico ${nomesComponentes[tipo]}`,
+                        data: valores.map((valor, indice) => ({
+                            x: nomesFaixas[indice],
+                            y: valor.pico,
+                            pico: valor.pico,
+                            amostras: valor.amostras,
+                            faixa: nomesFaixas[indice]
+                        })),
+                        backgroundColor: `${cores[tipo]}33`,
+                        borderColor: `${cores[tipo]}66`,
+                        borderWidth: 1,
+                        borderRadius: 5,
+                        maxBarThickness: 54,
+                        grouped: false,
+                        // Desenha o pico primeiro, como uma sombra atrás da média.
+                        order: 1
                     }]
                 },
                 options
@@ -558,32 +619,58 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    function datasSemana() {
-        const datas = [];
-        const atual = new Date(`${dados.periodoSemana.inicio}T00:00:00Z`);
-        for (let i = 0; i < 7; i++) {
-            datas.push(atual.toISOString().slice(0, 10));
-            atual.setUTCDate(atual.getUTCDate() + 1);
-        }
-        return datas;
-    }
-
     function renderizarCapacidade() {
-        const datas = datasSemana();
         const registros = dados?.capacidade || [];
-        const servidores = ordenarServidoresPorMedia().map(item => item.servidor);
+        const servidores = servidoresVisiveisPorMedia();
 
         servidores.forEach(servidor => {
-            const historico = registros.filter(item => item.servidorId === servidor.id)
-                .sort((a, b) => a.dia.localeCompare(b.dia))
-                .slice(-28);
-            // Indexa o histórico por data para localizar a ocupação de cada dia da semana rapidamente.
-            const porDia = new Map(historico.map(item => [item.dia, item.media]));
-            const observadosSemana = datas.map(dia => porDia.has(dia) ? porDia.get(dia) : null);
-            const limite = servidor.limites.Disco?.maximo;
+            const dias = [];
+            const dataInicio = new Date(`${dados.periodoSemana.inicio}T00:00:00Z`);
+            for (let indice = 0; indice < 7; indice++) {
+                const dia = new Date(dataInicio);
+                dia.setUTCDate(dia.getUTCDate() + indice);
+                dias.push(dia.toISOString().slice(0, 10));
+            }
+
+            const mediasPorDia = new Map();
+            for (const metrica of registros) {
+                if (metrica.servidorId !== servidor.id || !metrica.inicio || !Number.isFinite(metrica.media)) continue;
+                const dia = metrica.inicio.slice(0, 10);
+                if (!dias.includes(dia)) continue;
+
+                let grupo = mediasPorDia.get(dia);
+                if (!grupo) {
+                    grupo = { soma: 0, amostras: 0 };
+                    mediasPorDia.set(dia, grupo);
+                }
+                const amostras = Number(metrica.amostras) > 0 ? Number(metrica.amostras) : 1;
+                grupo.soma += metrica.media * amostras;
+                grupo.amostras += amostras;
+            }
+
+            const valores = dias.map(dia => {
+                const grupo = mediasPorDia.get(dia);
+                return grupo ? grupo.soma / grupo.amostras : null;
+            });
+            const limite = Number.isFinite(servidor.limites.Disco?.maximo)
+                ? servidor.limites.Disco.maximo
+                : 90;
+            const canvasId = `graficoDisco-${servidor.id}`;
+            const vazioId = `discoVazio-${servidor.id}`;
+            const chave = `disco_${servidor.id}`;
+
+            if (!valores.some(Number.isFinite)) {
+                mostrarEstadoGrafico(canvasId, vazioId, 'Sem medições de ocupação do disco no período disponível.');
+                return;
+            }
+
+            mostrarCanvas(canvasId, vazioId);
+            const labels = dias.map(dia => new Date(`${dia}T00:00:00Z`).toLocaleDateString('pt-BR', {
+                timeZone: 'UTC', weekday: 'short', day: '2-digit'
+            }));
             const datasets = [{
-                label: 'Ocupação observada',
-                data: observadosSemana,
+                label: 'Ocupação média diária',
+                data: valores,
                 borderColor: cores.Disco,
                 backgroundColor: cores.Disco,
                 pointRadius: 3,
@@ -592,44 +679,32 @@ document.addEventListener('DOMContentLoaded', () => {
                 tension: 0.2,
                 spanGaps: false
             }];
-
-            if (limite !== null && limite !== undefined) {
-                datasets.push({
-                    label: `Limite ${numeroPt(limite)}%`,
-                    data: datas.map(() => limite),
-                    borderColor: '#ff8799',
-                    backgroundColor: '#ff8799',
-                    borderDash: [3, 5],
-                    pointRadius: 0,
-                    borderWidth: 1,
-                    tension: 0
-                });
-            }
-            const canvasId = `graficoDisco-${servidor.id}`;
-            const vazioId = `discoVazio-${servidor.id}`;
-            const chave = `disco_${servidor.id}`;
-            const algumDado = datasets.some(dataset => dataset.data.some(valor => valor !== null));
-            if (!algumDado) {
-                mostrarEstadoGrafico(canvasId, vazioId, 'Sem medições de disco disponíveis para este servidor.');
-                return;
-            }
-
-            mostrarCanvas(canvasId, vazioId);
+            datasets.push({
+                label: `Limite ${numeroPt(limite)}%`,
+                data: dias.map(() => limite),
+                borderColor: '#ff8799',
+                backgroundColor: '#ff8799',
+                borderDash: [3, 5],
+                pointRadius: 0,
+                borderWidth: 1,
+                tension: 0
+            });
             const options = temaChart();
             options.scales.x.grid.display = false;
-            options.scales.x.ticks.callback = (_, indice) => {
-                const dia = new Date(`${datas[indice]}T00:00:00Z`);
-                return dia.toLocaleDateString('pt-BR', { timeZone: 'UTC', weekday: 'short', day: '2-digit' });
-            };
-            const valoresVisiveis = datasets.flatMap(dataset => dataset.data).filter(Number.isFinite);
-            const maiorValor = Math.max(100, ...valoresVisiveis);
-            options.scales.y.max = Math.max(100, Math.ceil(maiorValor / 10) * 10);
+            options.scales.x.ticks.autoSkip = true;
+            options.scales.y.title = { display: true, text: '% ocupado', color: '#a8adc7' };
+            options.scales.y.max = 100;
             options.plugins.tooltip.callbacks = {
-                title: itens => itens.length ? new Date(`${datas[itens[0].dataIndex]}T00:00:00Z`).toLocaleDateString('pt-BR', { timeZone: 'UTC', dateStyle: 'full' }) : ''
+                title: itens => itens.length
+                    ? new Date(`${dias[itens[0].dataIndex]}T00:00:00Z`).toLocaleDateString('pt-BR', {
+                        timeZone: 'UTC', weekday: 'long', day: '2-digit', month: 'long'
+                    })
+                    : '',
+                label: item => `${item.dataset.label}: ${numeroPt(item.parsed.y)}%`,
             };
             plotarGrafico(chave, canvasId, {
                 type: 'line',
-                data: { labels: datas, datasets },
+                data: { labels, datasets },
                 options
             });
         });
@@ -638,55 +713,94 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderizarDesempenho() {
         prepararCartoesDesempenho();
         renderizarUtilizacao();
-        renderizarCapacidade();
+        try {
+            renderizarCapacidade();
+        } catch (erro) {
+            console.error('Falha ao renderizar capacidade de armazenamento:', erro);
+            const servidor = dados?.servidores.find(item => String(item.id) === String(servidorSelecionadoId));
+            if (servidor) {
+                mostrarEstadoGrafico(
+                    `graficoDisco-${servidor.id}`,
+                    `discoVazio-${servidor.id}`,
+                    `Não foi possível desenhar o gráfico de capacidade: ${erro.message}`
+                );
+            }
+        }
     }
 
     function render() {
-        document.getElementById('monitoramentoAtual').hidden = visaoAtual !== 'monitoramento';
-        document.getElementById('perfilUtilizacao').hidden = visaoAtual !== 'desempenho';
-        document.getElementById('monitoramentoRede').hidden = visaoAtual !== 'rede';
-        document.getElementById('resumoOperacional').hidden = visaoAtual !== 'monitoramento';
-        document.getElementById('abrirMonitoramento').setAttribute('aria-pressed', String(visaoAtual === 'monitoramento'));
-        document.getElementById('abrirPerfil').setAttribute('aria-pressed', String(visaoAtual === 'desempenho'));
-        document.getElementById('abrirRede').setAttribute('aria-pressed', String(visaoAtual === 'rede'));
+        const mostrarDetalhes = servidorSelecionadoId !== null;
+        document.getElementById('monitoramentoAtual').hidden = false;
+        document.getElementById('perfilUtilizacao').hidden = !mostrarDetalhes;
+        document.getElementById('monitoramentoRede').hidden = !mostrarDetalhes;
+        document.getElementById('resumoOperacional').hidden = false;
 
         if (!dados) return;
 
         mostrarResumo();
         renderizarServidores();
 
-        if (visaoAtual === 'desempenho') {
+        if (mostrarDetalhes) {
             renderizarDesempenho();
+            try {
+                renderizarRede();
+            } catch (erro) {
+                console.error('Falha ao renderizar monitoramento de rede:', erro);
+                document.getElementById('graficosRede').innerHTML =
+                    `<p class="grafico-vazio">Não foi possível desenhar o gráfico de rede: ${escapar(erro.message)}</p>`;
+            }
         }
-        if (visaoAtual === 'rede') renderizarRede();
     }
 
-    function trocarVisao(visao) {
-        visaoAtual = visao;
+    document.getElementById('filtroEstadoServidor').addEventListener('change', evento => {
+        filtroSaude = evento.target.value;
+        mostrarResumo();
+        renderizarServidores();
+    });
+    document.getElementById('buscaServidor').addEventListener('input', evento => {
+        buscaServidor = evento.target.value;
+        renderizarServidores();
+    });
+    document.getElementById('servidoresAtuais').addEventListener('click', evento => {
+        const cartao = evento.target.closest('[data-servidor-id]');
+        if (!cartao) return;
+        servidorSelecionadoId = cartao.dataset.servidorId;
         render();
-    }
-
-    document.getElementById('abrirMonitoramento').addEventListener('click', () => trocarVisao('monitoramento'));
-    document.getElementById('abrirPerfil').addEventListener('click', () => trocarVisao('desempenho'));
-    document.getElementById('abrirRede').addEventListener('click', () => trocarVisao('rede'));
+    });
+    document.getElementById('servidoresAtuais').addEventListener('keydown', evento => {
+        if (evento.key !== 'Enter' && evento.key !== ' ') return;
+        const cartao = evento.target.closest('[data-servidor-id]');
+        if (!cartao) return;
+        evento.preventDefault();
+        servidorSelecionadoId = cartao.dataset.servidorId;
+        render();
+    });
     document.getElementById('componente').addEventListener('change', () => {
-        if (visaoAtual === 'desempenho' && dados) renderizarDesempenho();
+        if (servidorSelecionadoId !== null && dados) renderizarDesempenho();
     });
     function expandirPainel(ativo) {
         document.body.classList.toggle('modo-telao', ativo);
         document.getElementById('expandirPainel').setAttribute('aria-pressed', String(ativo));
-        document.getElementById('expandirPainel').textContent = ativo ? 'Sair do telão' : 'Modo telão';
+        const rotulo = ativo ? 'Sair da tela cheia' : 'Entrar em tela cheia';
+        document.getElementById('rotuloTelaCheia').textContent = ativo ? 'Sair da tela cheia' : 'Tela cheia';
+        document.getElementById('expandirPainel').setAttribute('aria-label', rotulo);
+        document.getElementById('expandirPainel').title = rotulo;
         window.requestAnimationFrame(() => Object.values(charts).forEach(chart => chart?.resize()));
     }
 
-    document.getElementById('expandirPainel').addEventListener('click', () => {
-        expandirPainel(!document.body.classList.contains('modo-telao'));
+    document.getElementById('expandirPainel').addEventListener('click', async () => {
+        try {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            else await document.documentElement.requestFullscreen();
+        } catch (erro) {
+            console.error('Não foi possível alternar a tela cheia:', erro);
+            document.getElementById('expandirPainel').title = 'Tela cheia indisponível neste navegador';
+        }
     });
-    document.addEventListener('keydown', evento => {
-        if (evento.key === 'Escape' && document.body.classList.contains('modo-telao')) expandirPainel(false);
+    document.addEventListener('fullscreenchange', () => {
+        expandirPainel(Boolean(document.fullscreenElement));
     });
 
-    window.SG?.definirNotificacoes([]);
     carregar();
     // Atualiza os dados a cada três minutos enquanto a página estiver visível.
     window.setInterval(() => {

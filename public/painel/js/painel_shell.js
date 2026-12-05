@@ -21,22 +21,44 @@
     };
 
     const TELAS_POR_PERFIL = {
-        usuario: ["analistaGeral", "alerta", "perfil"],
-        gerente: ["dashEspecifica", "alerta", "dashIndividual", "perfil"]
-    };
+    usuario: ["analistaGeral", "alerta", "perfil"],
+
+    gerente: ["dashGeral", "dashIndividual", "alerta", "perfil"],
+
+    admin: [
+        "analistaGeral",
+        "dashGeral",
+        "dashIndividual",
+        "alerta",
+        "perfil",
+        "config"
+    ],
+
+    root: [
+        "analistaGeral",
+        "dashGeral",
+        "dashIndividual",
+        "alerta",
+        "perfil",
+        "config",
+        "admin",
+        "clientes",
+        "dataLake"
+    ]
+};
 
     const PAGINA_INICIAL = {
         usuario: "./painel_analistaGeral.html",
-        gerente: "./painel_dashEspecifica.html",
-        admin: "./painel_dashGeral.html",
+        gerente: "./painel_dashGeral.html",
+        admin: "./painel_config.html",
         root: "./painel_admin.html"
     };
 
-    const PAGINAS_COM_EMPRESA = ["analistaGeral", "dashGeral", "dashEspecifica", "alerta", "dashIndividual"];
+    const PAGINAS_COM_EMPRESA = ["analistaGeral", "dashGeral", "alerta", "dashIndividual", "config"];
 
     const DASHBOARD_POR_PERFIL = {
         usuario: "./painel_dashGeral.html",
-        gerente: "./painel_dashEspecifica.html",
+        gerente: "./painel_dashGeral.html",
         admin: "./painel_dashGeral.html",
         root: "./painel_dashGeral.html"
     };
@@ -51,7 +73,7 @@
 
     function perfilDoBanco(texto) {
         const t = (texto || "").toLowerCase();
-        if (t === "root") return "root"
+        if (t === "root") return "root";
         if (t === "admin" || t === "administrador") return "admin";
         if (t === "gerente") return "gerente";
         if (t === "user" || t === "usuario" || t === "usuário" || t === "comum") return "usuario";
@@ -65,6 +87,7 @@
         if (PERFIS.includes(url)) {
             try { sessionStorage.setItem("PERFIL_DEMO", url); } catch (e) { /* ignora */ }
         }
+
         const demo = guardar("PERFIL_DEMO", "");
         if (semLoginReal && PERFIS.includes(demo)) return demo;
 
@@ -101,29 +124,51 @@
         empresa: empresaAtual(),
     };
 
-    function empresaAtual() {
-        if (perfil === "root") {
-            try {
-                const salva = JSON.parse(localStorage.getItem("streamguard:empresa-selecionada"));
-                if (salva) return salva;
-            } catch (erro) { /* ignora */ }
+    function empresaSelecionadaRoot() {
+        if (perfil !== "root") return null;
+
+        try {
+            const salva = JSON.parse(localStorage.getItem("streamguard:empresa-selecionada"));
+            if (!salva) return null;
+
+            // Formato atual: { id, nome }. Formato antigo: apenas o ID numérico.
+            if (typeof salva === "object") {
+                const id = Number(salva.id);
+                return {
+                    id: Number.isSafeInteger(id) && id > 0 ? id : null,
+                    nome: typeof salva.nome === "string" ? salva.nome : ""
+                };
+            }
+
+            const id = Number(salva);
+            return Number.isSafeInteger(id) && id > 0 ? { id, nome: "" } : null;
+        } catch (erro) {
+            return null;
         }
+    }
+
+    function empresaAtual() {
+        const selecionada = empresaSelecionadaRoot();
+        if (selecionada && selecionada.nome) return selecionada.nome;
         return guardar("NOME_EMPRESA", "StreamCo Brasil");
     }
 
     function rotuloDaEmpresa(nome) {
-        const texto = (nome || "")
+        const texto = String(nome ?? "")
             .normalize("NFD")
             .replace(/[\u0300-\u036f]/g, "")
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/^-+|-+$/g, "");
+
         return texto ? "emp-" + texto : "";
     }
 
+    const selecionadaRoot = empresaSelecionadaRoot();
+
     const empresa = {
         nome: usuario.empresa,
-        codigo: guardar("ID_EMPRESA", ""),
+        codigo: (selecionadaRoot && selecionadaRoot.id) || guardar("ID_EMPRESA", ""),
         rotulo: guardar("EMPRESA_JIRA", "") || rotuloDaEmpresa(usuario.empresa)
     };
 
@@ -153,6 +198,8 @@
       <symbol id="sg-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></symbol>
       <symbol id="sg-gauge" viewBox="0 0 24 24"><path d="M20.9 13A9 9 0 1 0 3.1 13"/><path d="M12 12l4-4"/><path d="M3 17h18"/></symbol>
       <symbol id="sg-lightbulb" viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V18h6v-1.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></symbol>
+      <symbol id="sg-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+      <symbol id="sg-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
       </svg>`;
 
     function item(href, icone, texto, chave) {
@@ -177,7 +224,7 @@
       <p class="menu-titulo">Monitoramento</p>
       <nav class="menu">
         ${podeAbrir("analistaGeral") ? item("./painel_analistaGeral.html", "sg-grid", "Analista", "analistaGeral") : ""}
-        ${podeAbrir(paginaDoDashboard()) ? item(DASHBOARD_POR_PERFIL[perfil], "sg-grid", "Gerente", "dashboard") : ""}
+        ${podeAbrir(paginaDoDashboard()) ? item(DASHBOARD_POR_PERFIL[perfil], "sg-gauge", "Gestor", "dashboard") : ""}
         ${podeAbrir("alerta") ? item("./painel_alerta.html", "sg-bell", "Alertas", "alerta") : ""}
         ${podeAbrir("dashIndividual") ? item("./painel_gestor_insight.html", "sg-lightbulb", "Insights", "dashIndividual") : ""}
       </nav>
@@ -192,37 +239,34 @@
         ${item("./painel_perfil.html", "sg-user", "Perfil", "perfil")}
       </nav>
 
-      <p class="menu-titulo">Stream Guard</p>
+      ${perfil === "root" ? '<p class="menu-titulo">Stream Guard</p>' : ''}
       <nav class="menu">
         ${pode("conta") ? item("./painel_admin.html", "sg-building", "Empresas", "admin") : ""}
         ${pode("conta") ? [
-          item("./painel_clientes.html", "sg-gauge", "Visão Geral", "clientes"),
-          item("./painel_dataLake.html", "sg-layers", "Data Lake", "dataLake")
-      ].join("") : ""}
+                item("./painel_clientes.html", "sg-gauge", "Visão Geral", "clientes"),
+                item("./painel_dataLake.html", "sg-layers", "Data Lake", "dataLake")
+            ].join("") : ""}
       </nav>
 
       <div class="ambiente">
         <div class="usuario">
           <div class="avatar">${escapar(iniciais(usuario.nome))}</div>
-            <div>
-              <strong>${escapar(usuario.nome)}</strong>
-              <span class="nivel nivel-${perfil}">${NOMES_PERFIL[perfil]}</span>
-            </div>
+          <div>
+            <strong>${escapar(usuario.nome)}</strong>
+            <span class="nivel nivel-${perfil}">${NOMES_PERFIL[perfil]}</span>
           </div>
-          <div class="usuario-div">
-            <span></span>
-          </div>
-          <div class="usuario-logout">
-            <a class="btn-sair" id="btnSairShell" href="../login/login.html" title="Sair" aria-label="Sair">
-              <svg class="sg-ic" aria-hidden="true"><use href="#sg-logout"/></svg>
-            </a>
-            <h6>Sair da conta</h6>
-          </div>
+        </div>
+        <div class="usuario-div">
+          <span></span>
+        </div>
+        <div class="usuario-logout">
+          <a class="btn-sair" id="btnSairShell" href="../login/login.html" title="Sair" aria-label="Sair">
+            <svg class="sg-ic" aria-hidden="true"><use href="#sg-logout"/></svg>
+          </a>
+          <h6>Sair da conta</h6>
         </div>
       </div>
 
-      
-        
       <strong id="totalVinculadas">${escapar(usuario.empresa)}</strong>
       `;
 
@@ -248,19 +292,13 @@
         alvo.innerHTML = `
       ${demo}
       <span class="selo-online"><i class="bolinha verde"></i> Sistemas online</span>
-      <div class="sino-wrap">
-        <button class="btn-sino" id="btnSino" type="button" aria-label="Notificações" aria-expanded="false">
-          <svg class="sg-ic" aria-hidden="true"><use href="#sg-bell"/></svg>
-          <span class="sino-badge" id="sinoBadge" hidden></span>
-        </button>
-        <div class="painel-notif" id="painelNotif" hidden></div>
-      </div>
       `;
 
         const seletor = document.getElementById("demoPerfil");
         if (seletor) {
             seletor.addEventListener("change", () => {
                 try { sessionStorage.setItem("PERFIL_DEMO", seletor.value); } catch (e) { /* ignora */ }
+
                 // volta pro dashboard certo se o perfil novo não pode ver a tela atual
                 const url = new URL(location.href);
                 url.searchParams.delete("perfil");
@@ -272,60 +310,6 @@
             try { sessionStorage.clear(); } catch (e) { /* ignora */ }
         });
     }
-
-
-    const COR_STATUS = { ok: "verde", alerta: "laranja", critico: "vermelho" };
-
-    let notificacoes = [
-        { nome: "srv-stream-01", texto: "RAM em 92% (acima do limite)", status: "critico" },
-        { nome: "srv-stream-03", texto: "Rede em 78% (perto do limite)", status: "alerta" },
-    ];
-
-    function desenharNotificacoes() {
-        const painel = document.getElementById("painelNotif");
-        const badge = document.getElementById("sinoBadge");
-        if (!painel || !badge) return;
-
-        badge.hidden = notificacoes.length === 0;
-        badge.textContent = notificacoes.length;
-
-        painel.innerHTML = notificacoes.length
-            ? `<h4>Ocorrências ativas</h4>` +
-            notificacoes
-                .map(
-                    (n) => `
-          <div class="notif-item">
-            <i class="bolinha ${COR_STATUS[n.status] || "azul"}"></i>
-            <div><strong>${escapar(n.nome)}</strong><small>${escapar(n.texto)}</small></div>
-          </div>`
-                )
-                .join("")
-            : `<p class="vazio">Nenhuma ocorrência no momento</p>`;
-    }
-
-    function ligarSino() {
-        const botao = document.getElementById("btnSino");
-        const painel = document.getElementById("painelNotif");
-
-        function alternar(abrir) {
-            painel.hidden = !abrir;
-            botao.setAttribute("aria-expanded", String(abrir));
-        }
-
-        botao.addEventListener("click", (evento) => {
-            evento.stopPropagation();
-            alternar(painel.hidden);
-        });
-
-        document.addEventListener("click", (evento) => {
-            if (!painel.hidden && !painel.contains(evento.target)) alternar(false);
-        });
-
-        document.addEventListener("keydown", (evento) => {
-            if (evento.key === "Escape" && !painel.hidden) alternar(false);
-        });
-    }
-
 
     function aplicarPermissoes(raiz) {
         raiz.querySelectorAll("[data-perm]").forEach((el) => {
@@ -378,12 +362,22 @@
     }
 
     function desenharEmpresaNoTopo(nome, codigo) {
+        // cabeçalho novo: a linha da empresa já existe (criada em desenharCabecalho)
+        const linhaNova = document.getElementById("topoEmpresa");
+        if (linhaNova && linhaNova.classList.contains("topo-empresa-icone")) {
+            linhaNova.innerHTML = `<svg class="sg-ic" aria-hidden="true"><use href="#sg-building"/></svg>` +
+                `<strong>${escapar(nome)}</strong>` +
+                (codigo ? `<span class="topo-sep" aria-hidden="true">•</span><span>Cód. ${escapar(codigo)}</span>` : "");
+            return;
+        }
+
+        // telas sem o cabeçalho novo: mantém o comportamento antigo
         const titulo = document.querySelector(".topo h1");
         if (!titulo) return;
 
         if (!document.getElementById("estiloTopoEmpresa")) {
             document.head.insertAdjacentHTML("beforeend", `<style id="estiloTopoEmpresa">
-              .topo-empresa{margin-top:2px;font-size:13px;color:var(--texto-suave)}
+              .topo-empresa{margin-top:6px;font-size:13px;line-height:1.4;color:var(--texto-suave)}
               .topo-empresa strong{color:var(--texto);font-weight:600}
             </style>`);
         }
@@ -395,7 +389,66 @@
             linha.className = "topo-empresa";
             titulo.after(linha);
         }
+
         linha.innerHTML = `<strong>${escapar(nome)}</strong>${codigo ? ` · Cód. ${escapar(codigo)}` : ""}`;
+    }
+
+    // Cabeçalho das telas: ícone + título + empresa + trilha (breadcrumb).
+    // O título vem do <h1> que já está no HTML da tela.
+    const CABECALHOS = {
+        analistaGeral:  { icone: "sg-chart",     trilha: ["Monitoramento", "Análise estatística"] },
+        dashGeral:      { icone: "sg-gauge",     trilha: ["Monitoramento", "Dashboard do Gestor"] },
+        alerta:         { icone: "sg-bell",      trilha: ["Monitoramento", "Alertas"] },
+        dashIndividual: { icone: "sg-lightbulb", trilha: ["Monitoramento", "Insights"] },
+        config:         { icone: "sg-settings",  trilha: ["Administração", "Configurações"] },
+        perfil:         { icone: "sg-user",      trilha: ["Administração", "Perfil"] },
+        admin:          { icone: "sg-building",  trilha: ["Stream Guard", "Empresas"] },
+        clientes:       { icone: "sg-gauge",     trilha: ["Stream Guard", "Visão Geral"] },
+        dataLake:       { icone: "sg-layers",    trilha: ["Stream Guard", "Data Lake"] }
+    };
+
+    function desenharCabecalho(pagina) {
+        const cfg = CABECALHOS[pagina];
+        const topo = document.querySelector(".topo");
+        if (!cfg || !topo) return;
+
+        const bloco = topo.querySelector(":scope > div:not(.topo-direita):not(.topo-filtros)");
+        const h1 = bloco && bloco.querySelector("h1");
+        if (!h1) return;
+
+        const titulo = h1.textContent.trim();
+
+        // guarda elementos com id que o JS da tela possa usar (ex.: #empresaAtual)
+        const guarda = document.createElement("span");
+        guarda.hidden = true;
+        Array.from(bloco.querySelectorAll("[id]"))
+            .filter((el) => el !== h1)
+            .forEach((el) => guarda.appendChild(el));
+
+        // telas que mostram todas as empresas (root) não exibem a linha da empresa
+        const comEmpresa = PAGINAS_COM_EMPRESA.includes(pagina);
+        const ultimo = cfg.trilha.length - 1;
+        const trilha = cfg.trilha
+            .map((texto, i) => `<span class="trilha-sep" aria-hidden="true">/</span>` +
+                (i === ultimo ? `<span aria-current="page">${escapar(texto)}</span>` : `<span>${escapar(texto)}</span>`))
+            .join("");
+
+        bloco.className = "topo-cabecalho";
+        bloco.innerHTML = `
+      <div class="topo-linha">
+        <div class="topo-icone"><svg class="sg-ic" aria-hidden="true"><use href="#${cfg.icone}"/></svg></div>
+        <div class="topo-titulo">
+          <h1>${escapar(titulo)}</h1>
+          ${comEmpresa ? `<div id="topoEmpresa" class="topo-empresa topo-empresa-icone"></div>` : ""}
+        </div>
+      </div>
+      <nav class="topo-trilha" aria-label="Você está em">
+        <a class="trilha-home" href="${PAGINA_INICIAL[perfil]}" aria-label="Início" title="Início"><svg class="sg-ic" aria-hidden="true"><use href="#sg-home"/></svg></a>
+        ${trilha}
+      </nav>`;
+        bloco.appendChild(guarda);
+
+        if (comEmpresa) desenharEmpresaNoTopo(empresa.nome, empresa.codigo);
     }
 
 
@@ -405,10 +458,9 @@
         const principal = document.querySelector(".principal");
 
         if (sidebar) desenharSidebar(sidebar);
+        desenharCabecalho(document.body.dataset.pagina);
         if (topoDireita) {
             desenharTopo(topoDireita);
-            desenharNotificacoes();
-            ligarSino();
         }
 
         if (!principal) return;
@@ -452,16 +504,15 @@
         usuario,
         empresa,
         pode,
+
         definirEmpresaNoTopo(nome) {
             if (!nome) return;
             empresa.nome = nome;
             desenharEmpresaNoTopo(nome, empresa.codigo);
         },
+
         nomePerfil: NOMES_PERFIL[perfil],
-        definirNotificacoes(lista) {
-            notificacoes = lista;
-            desenharNotificacoes();
-        },
+
         reaplicarPermissoes() {
             aplicarPermissoes(document);
         },

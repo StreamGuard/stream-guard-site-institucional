@@ -3,6 +3,8 @@ const {
     GetObjectCommand
 } = require("@aws-sdk/client-s3");
 
+const database = require("../database/config");
+
 const PERIODOS = {
     "24h": {
         arquivo: "resumo_metricas.json",
@@ -129,6 +131,25 @@ async function buscarMetricasPeriodo(empresaId, periodo) {
     };
 }
 
+// Confirma a existência da empresa escolhida pelo root antes de buscar o Gold.
+async function buscarEmpresaPorId(idEmpresa) {
+
+    const id = Number(idEmpresa);
+
+    if (!Number.isSafeInteger(id) || id <= 0) {
+        throw new Error("Empresa inválida.");
+    }
+
+    const sql = `
+        SELECT id_empresa, razao_social
+        FROM empresa
+        WHERE id_empresa = ${id};
+    `;
+
+    return database.executar(sql);
+}
+
 module.exports = {
-    buscarMetricasPeriodo
+    buscarMetricasPeriodo,
+    buscarEmpresaPorId
 };

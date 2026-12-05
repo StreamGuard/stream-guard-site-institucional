@@ -25,7 +25,7 @@
             <header class="topo">
                 <div>
                     <h1>Configurações</h1>
-                    <p>Gerencie métricas, funcionários e permissões.</p>
+                    <p>Gerencie a coleta, os limites de alerta e os acessos da empresa.</p>
                 </div>
                 <div class="token-empresa" id="tokenEmpresa" data-perfis="admin" hidden>
                     <span>Token da empresa</span>
@@ -44,6 +44,11 @@
                         aria-controls="painel-metricas" aria-selected="true">
                         <i class="fa-solid fa-arrow-trend-up"></i>
                         Métricas
+                    </button>
+                    <button type="button" role="tab" id="aba-alertas" data-tab="alertas"
+                        aria-controls="painel-alertas" aria-selected="false" tabindex="-1">
+                        <svg class="sg-ic" aria-hidden="true"><use href="#sg-bell"/></svg>
+                        Alertas e limites
                     </button>
                     <button type="button" role="tab" id="aba-funcionarios" data-tab="funcionarios"
                         aria-controls="painel-funcionarios" aria-selected="false" tabindex="-1">
@@ -130,6 +135,31 @@
                             </button>
                         </div>
                     </div>
+                </div>
+
+                <div class="content-configuracoes content-alertas" id="painel-alertas" data-panel="alertas"
+                    role="tabpanel" aria-labelledby="aba-alertas" hidden>
+                    <div class="alertas-intro">
+                        <h2>Limites de operação</h2>
+                        <p>Escolha o servidor e defina quais métricas devem gerar alertas. Cada limite vale somente
+                            para a métrica e o servidor indicados.</p>
+                        <p>Valores abaixo do mínimo ou acima do máximo geram alerta crítico. A faixa de atenção
+                            começa em 90% do máximo. Deixe os dois campos vazios para não gerar alertas da métrica.</p>
+                        <p>A frequência e a ativação da coleta continuam na aba Métricas.</p>
+                    </div>
+                    <div class="alertas-filtros">
+                        <label for="servidor-alertas">Servidor
+                            <select id="servidor-alertas" class="select-sg" disabled>
+                                <option value="">Carregando servidores…</option>
+                            </select>
+                        </label>
+                        <label for="busca-alerta">Buscar métrica ou componente
+                            <input type="search" id="busca-alerta" class="select-sg"
+                                placeholder="Ex.: CPU, memória, disco ou rede" autocomplete="off">
+                        </label>
+                    </div>
+                    <p id="estado-alertas" class="alertas-estado" role="status" aria-live="polite">Carregando métricas…</p>
+                    <div id="lista-alertas" class="lista-alertas"></div>
                 </div>
 
                 <div class="content-configuracoes" id="painel-funcionarios" data-panel="funcionarios" role="tabpanel"

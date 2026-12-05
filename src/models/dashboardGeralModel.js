@@ -154,7 +154,8 @@ function agregarPorChave(medicoes, chaveDaMetrica) {
     return grupos;
 }
 
-// Une os CSVs atual e histórico, mantendo uma linha para cada servidor, período e tipo de métrica.
+// Une os resumos Gold, mantendo uma linha para cada servidor, período e tipo de métrica.
+// A ordem define a prioridade: o arquivo mais recente/granular substitui o anterior.
 function combinarLinhasGold(dadosGold) {
     const linhasPorIdentidade = new Map();
     const inserir = novasLinhas => {
@@ -166,8 +167,35 @@ function combinarLinhasGold(dadosGold) {
     };
 
     inserir(dadosGold.historico);
+    inserir(dadosGold.resumo6h);
+    inserir(dadosGold.resumo1h);
     inserir(dadosGold.atual);
     return Array.from(linhasPorIdentidade.values());
+}
+
+// Escolhe a semana exibida. Se a semana atual ainda não tiver dados (por exemplo,
+// logo após a virada da semana), usa a última semana que possui medições.
+function semanaComDados(baseHistorico) {
+    const semanaAtual = intervaloSemana(dataAtualEmSaoPaulo());
+    const pertence = (metrica, semana) => {
+        const data = metrica.inicio.slice(0, 10);
+        return data >= semana.inicio && data <= semana.fim;
+    };
+    const destaSemana = (baseHistorico || []).filter(metrica => pertence(metrica, semanaAtual));
+
+    if (destaSemana.length || !baseHistorico || !baseHistorico.length) {
+        return { semana: semanaAtual, metricas: destaSemana };
+    }
+
+    const ultimaData = baseHistorico.reduce((maior, metrica) => {
+        return metrica.inicio > maior ? metrica.inicio : maior;
+    }, "").slice(0, 10);
+    const semanaAnterior = intervaloSemana(ultimaData);
+
+    return {
+        semana: semanaAnterior,
+        metricas: baseHistorico.filter(metrica => pertence(metrica, semanaAnterior))
+    };
 }
 
 // Monta a resposta da dashboard com cadastro do banco e medições lidas dos CSVs Gold.
@@ -240,12 +268,9 @@ function montarResposta(empresa, servidores, dadosGold) {
         }
     }
 
-    const semana = intervaloSemana(dataAtualEmSaoPaulo());
-    const destaSemana = [];
-    for (const metrica of baseHistorico) {
-        const data = metrica.inicio.slice(0, 10);
-        if (data >= semana.inicio && data <= semana.fim) destaSemana.push(metrica);
-    }
+    const semanaEscolhida = semanaComDados(baseHistorico);
+    const semana = semanaEscolhida.semana;
+    const destaSemana = semanaEscolhida.metricas;
     // Separa o histórico semanal em faixas de seis horas para o gráfico de utilização.
     const faixas = agregarPorChave(destaSemana, metrica => {
         const hora = Number(metrica.inicio.slice(11, 13));
@@ -262,16 +287,22 @@ function montarResposta(empresa, servidores, dadosGold) {
         };
     });
 
-    const discos = [];
-    for (const metrica of baseHistorico) {
-        if (metrica.tipo === "Disco") discos.push(metrica);
+    // Seleciona a melhor resolução de histórico disponível para cada servidor.
+    const discoUmaHora = prepararMetricas(dadosGold.resumo1h || []).filter(metrica =>
+        metrica.tipo === "Disco" && idsCadastrados.has(metrica.servidorId)
+    );
+    const discoSeisHoras = metricasUtilizacaoGold.filter(metrica => metrica.tipo === "Disco");
+    const historicoDisco = [];
+    for (const servidor of servidores) {
+        const registrosUmaHora = discoUmaHora.filter(metrica => metrica.servidorId === servidor.id);
+        const registrosSeisHoras = discoSeisHoras.filter(metrica => metrica.servidorId === servidor.id);
+        const registrosAtuais = metricasRecursos.filter(metrica =>
+            metrica.servidorId === servidor.id && metrica.tipo === "Disco"
+        );
+        if (registrosUmaHora.length) historicoDisco.push(...registrosUmaHora);
+        else if (registrosSeisHoras.length) historicoDisco.push(...registrosSeisHoras);
+        else historicoDisco.push(...registrosAtuais);
     }
-    // Consolida as médias diárias de disco por servidor, que serão usadas na previsão semanal.
-    const historicoDisco = agregarPorChave(discos, metrica => ({
-        id: `${metrica.servidorId}|${metrica.inicio.slice(0, 10)}`,
-        servidorId: metrica.servidorId,
-        dia: metrica.inicio.slice(0, 10)
-    }));
 
     // Usa a última medição de perda, pois as métricas de tráfego podem chegar em horários diferentes.
     const ultimaPerda = metricasRede.filter(metrica => metrica.tipo === "PerdaPacotes").at(-1);
@@ -429,64 +460,18 @@ function buscarServidoresDaEmpresa(idEmpresa) {
     return database.executar(sql);
 }
 
-// Divide uma linha CSV sem separar vírgulas que estejam dentro de um campo entre aspas.
-function separarLinhaCsv(linha) {
-    const valores = [];
-    let valor = "";
-    let entreAspas = false;
-
-    for (let i = 0; i < linha.length; i++) {
-        const caractere = linha[i];
-
-        if (caractere === '"' && entreAspas && linha[i + 1] === '"') {
-            valor += '"';
-            i++;
-        } else if (caractere === '"') {
-            entreAspas = !entreAspas;
-        } else if (caractere === "," && !entreAspas) {
-            valores.push(valor);
-            valor = "";
-        } else {
-            valor += caractere;
-        }
-    }
-
-    valores.push(valor);
-    return valores;
-}
-
-function csvParaLista(texto) {
-    // Usa a primeira linha como cabeçalho e transforma cada linha seguinte em um objeto.
-    const linhas = texto.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
-    if (!linhas.length) return [];
-
-    const colunas = separarLinhaCsv(linhas[0]);
-    const registros = [];
-
-    for (const linha of linhas.slice(1)) {
-        const valores = separarLinhaCsv(linha);
-        const registro = {};
-
-        for (let indice = 0; indice < colunas.length; indice++) {
-            registro[colunas[indice]] = valores[indice] ?? "";
-        }
-
-        registros.push(registro);
-    }
-
+async function lerJsonGold(cliente, bucket, chave) {
+    // Faz GetObject no S3 e converte o conteúdo JSON em uma lista de registros.
+    const resposta = await cliente.send(new aws.GetObjectCommand({ Bucket: bucket, Key: chave }));
+    const registros = JSON.parse(await resposta.Body.transformToString());
+    if (!Array.isArray(registros)) throw new Error(`Gold inválida em ${chave}: esperado um array JSON.`);
     return registros;
 }
 
-async function lerCsvGold(cliente, bucket, chave) {
-    // Faz GetObject no S3 e converte o conteúdo CSV em uma lista de registros.
-    const resposta = await cliente.send(new aws.GetObjectCommand({ Bucket: bucket, Key: chave }));
-    return csvParaLista(await resposta.Body.transformToString());
-}
-
-async function lerCsvGoldOpcional(cliente, bucket, chave) {
+async function lerJsonGoldOpcional(cliente, bucket, chave) {
     // Alguns resumos atuais podem ainda não existir; nesse caso, representa ausência como lista vazia.
     try {
-        return await lerCsvGold(cliente, bucket, chave);
+        return await lerJsonGold(cliente, bucket, chave);
     } catch (erro) {
         if (erro.name === "NoSuchKey" || erro.$metadata?.httpStatusCode === 404) return [];
         throw erro;
@@ -494,24 +479,32 @@ async function lerCsvGoldOpcional(cliente, bucket, chave) {
 }
 
 async function buscarMetricasGold(idEmpresa) {
-    // Usa o arquivo atual para monitoramento e rede e o resumo de seis horas para o histórico.
+    // Usa o arquivo atual para monitoramento/rede e os resumos de 1h e 6h
+    // como histórico. O _1h também cobre servidores que já saíram do arquivo atual.
     const bucket = process.env.BUCKET_GOLD;
     if (!bucket) throw new Error("BUCKET_GOLD não foi configurado.");
 
     const cliente = new aws.S3Client({ region: process.env.AWS_REGION || "us-east-1" });
 
     try {
-        const atuais = await lerCsvGoldOpcional(
-            cliente,
-            bucket,
-            `gold/${idEmpresa}/atual/resumo_metricas.csv`
-        );
-        const resumo6h = await lerCsvGoldOpcional(
-            cliente,
-            bucket,
-            `gold/${idEmpresa}/atual/resumo_metricas_6h.csv`
-        );
-        return { atual: atuais, resumo6h, historico: [] };
+        const [atuais, resumo1h, resumo6h] = await Promise.all([
+            lerJsonGoldOpcional(
+                cliente,
+                bucket,
+                `gold/${idEmpresa}/atual/resumo_metricas.json`
+            ),
+            lerJsonGoldOpcional(
+                cliente,
+                bucket,
+                `gold/${idEmpresa}/atual/resumo_metricas_1h.json`
+            ),
+            lerJsonGoldOpcional(
+                cliente,
+                bucket,
+                `gold/${idEmpresa}/atual/resumo_metricas_6h.json`
+            )
+        ]);
+        return { atual: atuais, resumo1h, resumo6h, historico: [] };
     } finally {
         cliente.destroy();
     }

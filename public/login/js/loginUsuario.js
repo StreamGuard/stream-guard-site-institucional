@@ -47,7 +47,7 @@ function entrar() {
               : permissao === "admin"
                 ? "../painel/painel_config.html"
                 : permissao === "gerente"
-                  ? "../painel/painel_dashEspecifica.html"
+                  ? "../painel/painel_dashGeral.html"
                   : "../painel/painel_analistaGeral.html";
           }, 1000);
         });

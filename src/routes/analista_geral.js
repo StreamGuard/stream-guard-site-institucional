@@ -3,7 +3,7 @@ var express = require("express");
 var router = express.Router();
 
 // Importo o controller da dashboard.
-var dashboardControler = require("../controllers/dashboard_analista_geralControler");
+var dashboardControler = require("../controllers/analistaController");
 
 // Quando chamada, busca os dados da dashboard.
 router.get("/dashboard", dashboardControler.buscar);

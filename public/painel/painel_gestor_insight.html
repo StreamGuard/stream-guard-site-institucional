@@ -6,18 +6,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0c0c18">
     <meta name="description"
-        content="Dashboard gerencial do StreamGuard: orçamento por componente, estimativas financeiras AWS, decisões e análise por período.">
+        content="Dashboard gerencial do StreamGuard: análise operacional, projeções financeiras, decisões e relatórios.">
     <title>Inteligência Financeira | StreamGuard</title>
-    <!-- Folha compartilhada: estrutura do painel, menu lateral, cabeçalho e perfil -->
     <link rel="stylesheet" href="./css/painel_base.css">
-    <!-- Estilos exclusivos desta dashboard -->
     <link rel="stylesheet" href="./css/painel_gestor_insight.css">
     <link rel="icon" type="image/png" href="../assets/streamGuard_logo.png">
 </head>
 
 <body data-pagina="dashIndividual">
     <div class="layout">
-        <!-- Reaproveita a mesma sidebar do StreamGuard. Não duplicar o menu. -->
         <aside class="sidebar" data-shell="sidebar"></aside>
         <div class="conteudo">
             <header class="topo">
@@ -27,429 +24,396 @@
                 </div>
                 <div class="topo-direita" data-shell="topo-direita"></div>
             </header>
+
             <main class="principal painel-gerencial" id="main-content">
-                <!-- INICIO DO CONTEUDO DA DASHBOARD INDIVIDUAL -->
+                <div class="cabecalho-pagina">
+                    <div class="titulo-executivo">
+                        <span class="rotulo-superior">INFORMAR → ANALISAR → AGIR</span>
+                        <h2>Operação, custos e decisões</h2>
+                        <p>Uma leitura integrada da operação e do cenário financeiro, sem misturar seus critérios.</p>
+                    </div>
+                    <div class="acoes">
+                        <button class="botao" id="buttonMethod" type="button">ⓘ Sobre os indicadores</button>
+                    </div>
+                </div>
 
-
-                <nav class="navegacao-gerencial" aria-label="Navegação gerencial">
-
-                    <button type="button" class="aba-gerencial ativo" data-tab="executivo" aria-pressed="true">
-                        Visão executiva
-                    </button>
-
-                    <button type="button" class="aba-gerencial" data-tab="decisoes" aria-pressed="false">
-                        Decisões e relatórios
-                    </button>
-
-                </nav>
-
-                <section class="secao" id="resumo">
-                    <div class="cabecalho-pagina">
-                        <div class="titulo-executivo">
-                            <h1>Visão executiva</h1>
-                            <p>Planeje custos e avalie investimentos em infraestrutura.</p>
+                <section class="contexto-analise cartao" id="contextoAnalise" aria-labelledby="tituloContexto">
+                    <div class="titulo-contexto">
+                        <div>
+                            <span class="rotulo-superior">CONTEXTO DA ANÁLISE</span>
+                            <h2 id="tituloContexto">Parâmetros considerados</h2>
+                            <p>O período atualiza somente os dados operacionais. O cenário financeiro é calculado pelos parâmetros abaixo.</p>
                         </div>
-                        <div class="acoes"><button class="botao" id="buttonMethod" type="button">ⓘ   Sobre os
-                                indicadores</button></div>
                     </div>
-                    <div class="visao-geral">
 
-                        <!-- Custo mensal -->
-                        <article class="cartao cartao-indicador destaque">
-                            <div class="titulo-indicador">
-                                Custo mensal projetado
-                                <span class="icone-indicador">$</span>
+                    <div class="grade-contexto">
+                        <div class="bloco-contexto contexto-operacional">
+                            <div class="cabecalho-contexto">
+                                <div>
+                                    <span class="etiqueta-contexto">OPERAÇÃO MONITORADA</span>
+                                    <h3>Histórico operacional</h3>
+                                </div>
+                                <span class="marcador-contexto operacional" aria-hidden="true">01</span>
                             </div>
-
-                            <strong id="kpiCost">—</strong>
-
-                            <p class="observacao-indicador" id="kpiCostNote">
-                                Aguardando simulação financeira
-                            </p>
-                        </article>
-
-                        <!-- Saldo financeiro -->
-                        <article class="cartao cartao-indicador">
-                            <div class="titulo-indicador">
-                                Saldo previsto
-                                <span class="icone-indicador">↗</span>
-                            </div>
-
-                            <strong id="kpiMain">—</strong>
-
-                            <p class="observacao-indicador" id="kpiMainNote">
-                                Aguardando cálculo financeiro
-                            </p>
-                        </article>
-
-                        <!-- Comprometimento do orçamento -->
-                        <article class="cartao cartao-indicador">
-                            <div class="titulo-indicador">
-                                Orçamento comprometido
-                                <span class="icone-indicador">%</span>
-                            </div>
-
-                            <strong id="kpiBudget">—</strong>
-
-                            <p class="observacao-indicador">
-                                Parcela projetada do orçamento mensal
-                            </p>
-                        </article>
-
-                        <!-- Riscos históricos -->
-                        <article class="cartao cartao-indicador">
-                            <div class="titulo-indicador">
-                                Servidores em atenção
-                                <span class="icone-indicador">⚠</span>
-                            </div>
-
-                            <strong id="kpiRisk">—</strong>
-
-                            <p class="observacao-indicador" id="kpiRiskNote">
-                                Carregando histórico operacional
-                            </p>
-                        </article>
-
-                    </div>
-                    <div class="barra-filtros">
-                        <div class="campo">
-                            <span id="rotuloPeriodoGestor">Histórico operacional</span>
                             <div id="filtroPeriodoGestor" class="grupo-periodo-gerencial" role="group"
                                 aria-labelledby="rotuloPeriodoGestor">
-                                <button type="button" class="botao-periodo ativo" data-periodo="24h"
-                                    aria-pressed="true">24 horas</button>
-                                <button type="button" class="botao-periodo" data-periodo="7d" aria-pressed="false">7
-                                    dias</button>
-                                <button type="button" class="botao-periodo" data-periodo="30d" aria-pressed="false">30
-                                    dias</button>
+                                <span id="rotuloPeriodoGestor">Período analisado</span>
+                                <div class="botoes-periodo">
+                                    <button type="button" class="botao-periodo ativo" data-periodo="24h"
+                                        aria-pressed="true">24 horas</button>
+                                    <button type="button" class="botao-periodo" data-periodo="7d"
+                                        aria-pressed="false">7 dias</button>
+                                    <button type="button" class="botao-periodo" data-periodo="30d"
+                                        aria-pressed="false">30 dias</button>
+                                </div>
                             </div>
-                            <p id="statusPeriodoGestor" role="status" aria-live="polite">
+                            <p id="statusPeriodoGestor" class="status-contexto" role="status" aria-live="polite">
                                 Consultando o histórico operacional.
                             </p>
                         </div>
-                        <div class="campo largo">
-                            <label for="cenario">Cenário de demonstração</label>
-                            <select id="cenario">
-                                <option value="normal">Operação regular</option>
-                                <option value="pico" selected>Pico de audiência</option>
-                                <option value="recuperacao">Pós-pico / recuperação</option>
-                            </select>
-                        </div>
-                        <div class="informacao-filtro">
-                            <span class="etiqueta-demo">INDICADORES OPERACIONAIS</span>
-                            <span>O período afeta somente os indicadores operacionais.</span>
-                        </div>
-                    </div>
-                    <div class="aviso"><span class="icone-aviso">!</span>
-                        <div><b id="noticeTitle">Riscos e oportunidades identificados</b>
-                            <p id="noticeDesc">Veja as recomendações organizadas por prioridade e evidência.</p>
-                        </div><a href="#decisoes">Avaliar investimentos →</a>
-                    </div>
-                </section>
-                <section class="secao" id="billing">
-                    <div class="titulo-secao">
-                        <div>
-                            <h2>Gestão de custos</h2>
-                            <p>Simule decisões de capacidade e orçamento. Ajuste nós adicionais, armazenamento e
-                                transferência de dados.</p>
-                        </div><span class="etiqueta-demo">CUSTOS PROJETADOS</span>
-                    </div>
-                    <div class="grade-custos">
-                        <div class="cartao resultado-custos">
-                            <div class="destaque-custo">
-                                <div><small>Custo estimado no cenário configurado</small>
-                                    <div class="custo-total" id="billingTotal">—</div><span class="texto-pequeno"
-                                        id="billingUsd">—</span>
-                                </div><span class="situacao-custo">Projeção mensal</span>
-                            </div>
-                            <div class="cartoes-custos">
-                                <div class="subcartao-custo"><label>Configuração de referência</label><strong
-                                        id="billingBase">—</strong><small>8 nós + recursos de referência</small></div>
-                                <div class="subcartao-custo enfase"><label>Variação de custos</label><strong
-                                        id="billingDelta">—</strong><small id="billingDeltaPct">Em relação à
-                                        referência</small></div>
-                            </div>
-                            <div aria-label="Composição estimada dos custos" class="barra-custos" id="billingStack">
-                            </div>
-                            <div class="linhas-custos" id="billingRows"></div>
-                            <p class="observacao-calculo">
-                                Os custos são projetados com base nas tarifas públicas da AWS
-                                e na capacidade de infraestrutura selecionada.
-                            </p>
-                        </div>
-                        <div class="cartao formulario-custos">
-                            <h3>Simulador de investimentos</h3>
 
-                            <p>
-                                Avalie o impacto financeiro de diferentes configurações
-                                de infraestrutura antes de realizar novos investimentos.
+                        <div class="bloco-contexto contexto-financeiro">
+                            <div class="cabecalho-contexto">
+                                <div>
+                                    <span class="etiqueta-contexto">CENÁRIO FINANCEIRO SIMULADO</span>
+                                    <h3>Configuração de referência e premissas</h3>
+                                </div>
+                                <span class="marcador-contexto financeiro" aria-hidden="true">02</span>
+                            </div>
+                            <p id="scenarioResumo" class="resumo-cenario" aria-live="polite">
+                                Preparando o resumo do cenário financeiro.
                             </p>
-                            <div class="controle">
-                                <div class="cabecalho-controle"><label for="extraNodes">Nós computacionais
-                                        adicionais</label><output id="extraNodesText">0 nó(s)</output></div><input
-                                    id="extraNodes" max="6" min="0" step="1" type="range" value="2" />
-                                <p>
-                                    O cenário de referência considera 8 servidores. Ajuste a capacidade para avaliar os
-                                    custos de expansão.
-                                </p>
-                            </div>
-                            <div class="controle">
-                                <div class="cabecalho-controle"><label for="storage">Armazenamento
-                                        previsto</label><output id="storageText">—</output></div><input id="storage"
-                                    max="4000" min="400" step="100" type="range" value="1700" />
-                                <p>Capacidade considerada no cálculo mensal de armazenamento.</p>
-                            </div>
-                            <div class="controle">
-                                <div class="cabecalho-controle"><label for="egress">Tráfego de saída
-                                        previsto</label><output id="egressText">—</output></div><input id="egress"
-                                    max="15" min="1" step="0.5" type="range" value="6" />
-                                <p>Volume mensal estimado de saída; não confundir com percentual de uso da rede.</p>
-                            </div>
-                            <div class="avaliacao-cenario" id="billingEvaluation">—</div>
-                            <details class="premissas">
-                                <summary>Configurações de custos ↘</summary>
-                                <p>
-                                    As tarifas de computação e armazenamento são consultadas
-                                    no catálogo AWS. Os valores de transferência de dados
-                                    e câmbio podem ser ajustados conforme o planejamento.
-                                </p>
-                                <div class="grade-premissas"><label>USD por nó/hora <input id="priceNode" max="10"
-                                            min="0" step="0.0001" type="number" value="0.0104" /></label><label>Horas
-                                        por mês
-                                        <input id="hours" max="744" min="1" step="1" type="number"
-                                            value="730" /></label><label>USD/GB-mês (disco) <input id="priceStorage"
-                                            max="5" min="0" step="0.01" type="number"
-                                            value="0.08" /></label><label>USD/GB (saída) <input id="priceTraffic"
-                                            max="5" min="0" step="0.01" type="number"
-                                            value="0.05" /></label><label>Câmbio R$/USD <input id="fx" max="30"
-                                            min="0.01" step="0.01" type="number" value="5.20" /></label></div>
+                            <p class="nota-cenario">Estimativas gerenciais com tarifas públicas e parâmetros configurados; não representam faturamento real da AWS.</p>
+                            <details class="configuracao-cenario">
+                                <summary>Configurar cenário financeiro</summary>
+                                <div class="conteudo-configuracao">
+                                    <div class="grade-controles">
+                                        <div class="grupo-parametros">
+                                            <h4>Capacidade simulada</h4>
+                                            <div class="controle">
+                                                <div class="cabecalho-controle">
+                                                    <label for="extraNodes">Nós computacionais adicionais</label>
+                                                    <output id="extraNodesText">0 nó(s)</output>
+                                                </div>
+                                                <input id="extraNodes" max="6" min="0" step="1" type="range" value="2">
+                                                <p>A referência financeira considera 8 nós. Esta configuração não é inferida do histórico operacional.</p>
+                                            </div>
+                                            <div class="controle">
+                                                <div class="cabecalho-controle">
+                                                    <label for="storage">Armazenamento previsto</label>
+                                                    <output id="storageText">—</output>
+                                                </div>
+                                                <input id="storage" max="4000" min="400" step="100" type="range" value="1700">
+                                            </div>
+                                            <div class="controle">
+                                                <div class="cabecalho-controle">
+                                                    <label for="egress">Transferência de dados prevista</label>
+                                                    <output id="egressText">—</output>
+                                                </div>
+                                                <input id="egress" max="15" min="1" step="0.5" type="range" value="6">
+                                                <p>Volume mensal estimado em TB; não é percentual de uso da rede.</p>
+                                            </div>
+                                        </div>
+
+                                        <div class="grupo-parametros">
+                                            <h4>Planejamento mensal</h4>
+                                            <label class="campo-parametro" for="orcamentoMensal">
+                                                Orçamento mensal (R$)
+                                                <input type="number" id="orcamentoMensal" min="0" step="100" value="7000">
+                                            </label>
+                                            <label class="campo-parametro" for="crescimentoMensal">
+                                                Crescimento mensal estimado (%)
+                                                <input type="number" id="crescimentoMensal" min="0" max="100" step="1" value="5">
+                                            </label>
+                                            <label class="campo-parametro" for="fx">
+                                                Câmbio assumido (R$/USD)
+                                                <input id="fx" max="30" min="0.01" step="0.01" type="number" value="5.20">
+                                            </label>
+                                            <label class="campo-parametro" for="hours">
+                                                Horas consideradas por mês
+                                                <input id="hours" max="744" min="1" step="1" type="number" value="730">
+                                            </label>
+                                        </div>
+                                    </div>
+
+                                    <details class="configuracoes-avancadas">
+                                        <summary>Premissas avançadas e distribuição orçamentária</summary>
+                                        <p class="descricao-orcamento">As tarifas de computação e armazenamento são consultadas no catálogo AWS. A tarifa de transferência e o câmbio são parâmetros do cenário.</p>
+                                        <div class="grade-premissas">
+                                            <label>USD por nó/hora
+                                                <input id="priceNode" max="10" min="0" step="0.0001" type="number" value="0.0104" readonly>
+                                            </label>
+                                            <label>USD/GB-mês (armazenamento)
+                                                <input id="priceStorage" max="5" min="0" step="0.01" type="number" value="0.08" readonly>
+                                            </label>
+                                            <label>USD/GB (transferência)
+                                                <input id="priceTraffic" max="5" min="0" step="0.01" type="number" value="0.05">
+                                            </label>
+                                        </div>
+                                        <p id="precoAwsStatus" class="descricao-orcamento" role="status" aria-live="polite">Consultando tarifas públicas da AWS.</p>
+                                        <h4 class="titulo-previsao">Distribuição do orçamento por componente</h4>
+                                        <p class="descricao-orcamento">Os quatro percentuais devem somar 100%.</p>
+                                        <div class="campos-orcamento">
+                                            <label for="pctCpu">CPU (%)
+                                                <input type="number" id="pctCpu" min="0" max="100" step="1" value="35">
+                                            </label>
+                                            <label for="pctRam">RAM (%)
+                                                <input type="number" id="pctRam" min="0" max="100" step="1" value="25">
+                                            </label>
+                                            <label for="pctDisco">Armazenamento (%)
+                                                <input type="number" id="pctDisco" min="0" max="100" step="1" value="20">
+                                            </label>
+                                            <label for="pctRede">Rede (%)
+                                                <input type="number" id="pctRede" min="0" max="100" step="1" value="20">
+                                            </label>
+                                        </div>
+                                        <label class="campo-parametro campo-rateio" for="rateioCpu">
+                                            Parcela do custo computacional atribuída à CPU (%)
+                                            <input type="number" id="rateioCpu" min="0" max="100" step="1" value="60">
+                                        </label>
+                                    </details>
+                                </div>
                             </details>
                         </div>
                     </div>
+                </section>
 
-                    <div class="cartao painel-orcamento">
-                        <h3>Planejamento orçamentário</h3>
-                        <p class="descricao-orcamento">
-                            Defina o orçamento mensal e acompanhe
-                            o impacto dos investimentos planejados.
-                        </p>
+                <nav class="navegacao-gerencial" aria-label="Navegação gerencial">
+                    <button type="button" class="aba-gerencial ativo" data-tab="executivo" aria-pressed="true">
+                        Visão executiva
+                    </button>
+                    <button type="button" class="aba-gerencial" data-tab="decisoes" aria-pressed="false">
+                        Decisões e relatórios
+                    </button>
+                </nav>
 
-                        <div class="campos-orcamento">
-                            <label for="orcamentoMensal">
-                                Orçamento mensal (R$)
-                                <input type="number" id="orcamentoMensal" min="0" step="100" value="7000">
-                            </label>
-                            <label for="crescimentoMensal">
-                                Crescimento mensal estimado (%)
-                                <input type="number" id="crescimentoMensal" min="0" max="100" step="1" value="5">
-                            </label>
+                <section class="secao" id="resumo">
+                    <div class="titulo-secao">
+                        <div>
+                            <h2>Saúde financeira</h2>
+                            <p>Indicadores calculados pelo cenário financeiro configurado acima.</p>
                         </div>
-
-                        <!-- Configurações financeiras avançadas -->
-                        <details class="configuracoes-avancadas">
-
-                            <summary>
-                                ⚙ Configurações avançadas do orçamento
-                            </summary>
-
-                            <p class="descricao-orcamento">
-                                Ajuste a distribuição do orçamento e o rateio
-                                dos custos computacionais. Essas configurações
-                                são utilizadas pelo modelo financeiro.
-                            </p>
-
-                            <h3 class="titulo-previsao">Distribuição do orçamento por componente</h3>
-                            <p class="descricao-orcamento">
-                                Escolha o percentual do orçamento destinado a cada componente. Os quatro percentuais
-                                devem somar 100%.
-                            </p>
-                            <div class="campos-orcamento">
-                                <label for="pctCpu">
-                                    CPU (%)
-                                    <input type="number" id="pctCpu" min="0" max="100" step="1" value="35">
-                                </label>
-                                <label for="pctRam">
-                                    RAM (%)
-                                    <input type="number" id="pctRam" min="0" max="100" step="1" value="25">
-                                </label>
-                                <label for="pctDisco">
-                                    Disco (%)
-                                    <input type="number" id="pctDisco" min="0" max="100" step="1" value="20">
-                                </label>
-                                <label for="pctRede">
-                                    Rede (%)
-                                    <input type="number" id="pctRede" min="0" max="100" step="1" value="20">
-                                </label>
-                            </div>
-
-                            <div class="campos-orcamento">
-                                <label for="rateioCpu">
-                                    Participação da CPU no custo computacional (%)
-                                    <input type="number" id="rateioCpu" min="0" max="100" step="1" value="60">
-                                </label>
-                            </div>
-                            <p class="descricao-orcamento">
-                                Defina como o custo computacional será distribuído entre processamento e memória para
-                                análise orçamentária.
-                            </p>
-                        </details>
-                        <!-- Fim das configurações avançadas -->
-
-                        <div class="indicadores-orcamento">
-                            <div>
-                                <small>Orçamento comprometido</small>
-                                <strong id="orcamentoPercentual">—</strong>
-                            </div>
-                            <div>
-                                <small>Saldo previsto</small>
-                                <strong id="orcamentoSaldo">—</strong>
-                            </div>
-                        </div>
-                        <progress id="orcamentoProgresso" value="0" max="100"
-                            aria-label="Percentual do orçamento utilizado"></progress>
-                        <p id="orcamentoSituacao"></p>
-
-                        <details class="detalhamento-financeiro">
-
-                            <summary>
-                                Ver detalhamento financeiro por componente
-                            </summary>
-
-                            <p class="descricao-orcamento">
-                                Acompanhe a distribuição dos custos projetados entre
-                                processamento, memória, armazenamento e transferência
-                                de dados. Processamento e memória são parcelas do
-                                custo computacional.
-                            </p>
-
-                            <div id="custosComponentes" aria-live="polite"></div>
-
-                        </details>
-
-                        <h3 class="titulo-previsao">Análise financeira</h3>
-                        <div id="insightsFinanceiros" aria-live="polite"></div>
-                        <p id="statusFinanceiro" class="descricao-orcamento" role="status" aria-live="polite">
-                            Aguardando atualização da simulação financeira.
-                        </p>
-
-                        <h3 class="titulo-previsao">Projeção financeira — próximos 3 meses</h3>
-                        <div id="previsaoMensal" class="previsao-mensal"></div>
-                        <p class="descricao-orcamento">
-                            Projeção baseada no crescimento previsto de armazenamento
-                            e transferência de dados, mantendo as demais condições
-                            do cenário selecionado.
-                        </p>
+                    </div>
+                    <div class="visao-geral">
+                        <article class="cartao cartao-indicador destaque">
+                            <div class="titulo-indicador">Custo mensal projetado <span class="icone-indicador">$</span></div>
+                            <strong id="kpiCost">—</strong>
+                            <p class="observacao-indicador" id="kpiCostNote">Aguardando simulação financeira</p>
+                            <span class="valor-secundario" id="billingUsd">—</span>
+                        </article>
+                        <article class="cartao cartao-indicador">
+                            <div class="titulo-indicador">Saldo previsto <span class="icone-indicador">↗</span></div>
+                            <strong id="kpiMain">—</strong>
+                            <p class="observacao-indicador" id="kpiMainNote">Aguardando cálculo financeiro</p>
+                        </article>
+                        <article class="cartao cartao-indicador">
+                            <div class="titulo-indicador">Orçamento comprometido <span class="icone-indicador">%</span></div>
+                            <strong id="kpiBudget">—</strong>
+                            <p class="observacao-indicador">Parcela do orçamento mensal consumida pelo custo projetado.</p>
+                        </article>
                     </div>
 
-                    <details class="detalhamento-financeiro">
-
-                        <summary>
-                            Comparar outros cenários de expansão
-                        </summary>
-                        <div class="cartao painel-projecoes">
-                            <div class="titulo-painel">
-                                <div>
-                                    <h3>Impacto de decisões de expansão</h3>
-                                    <p>Projeção comparativa com as mesmas premissas e volumes de armazenamento/tráfego
-                                        configurados acima.</p>
-                                </div><span class="texto-pequeno">R$/mês • custos projetados</span>
+                    <div class="bloco-prioridade">
+                        <div class="titulo-secao">
+                            <div>
+                                <h2>Riscos operacionais</h2>
+                                <p>O período selecionado no contexto acima controla estes dados.</p>
                             </div>
-                            <div class="colunas-projecao" id="forecastBars"></div>
-                            <p class="descricao-projecao">Aumentar servidores pode melhorar a capacidade disponível, mas
-                                não
-                                garante redução de incidentes. O dimensionamento deve considerar métricas históricas e
-                                requisitos do serviço.</p>
                         </div>
-                    </details>
+                        <div class="cartao painel-riscos">
+                            <div class="indicador-risco">
+                                <span class="etiqueta-contexto">SERVIDORES EM ATENÇÃO</span>
+                                <strong id="kpiRisk">—</strong>
+                                <p class="observacao-indicador" id="kpiRiskNote">Carregando histórico operacional</p>
+                            </div>
+                            <div class="aviso" role="status" aria-live="polite">
+                                <span class="icone-aviso">!</span>
+                                <div>
+                                    <b id="noticeTitle">Consultando histórico operacional</b>
+                                    <p id="noticeDesc">Os riscos serão avaliados quando houver dados completos do período.</p>
+                                </div>
+                                <a href="#decisoes" data-aba-link="decisoes">Avaliar decisões →</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bloco-prioridade">
+                        <div class="titulo-secao">
+                            <div>
+                                <h2>Recomendações estratégicas</h2>
+                                <p>Resumo compacto; as evidências e alternativas estão na aba de decisões.</p>
+                            </div>
+                        </div>
+                        <article class="cartao resumo-recomendacoes">
+                            <p id="decisionSummary" role="status" aria-live="polite">Aguardando análise do histórico operacional.</p>
+                            <a class="link-acao" href="#decisoes" data-aba-link="decisoes">Abrir decisões e relatórios <span aria-hidden="true">→</span></a>
+                        </article>
+                    </div>
                 </section>
+
+                <section class="secao" id="billing">
+                    <div class="grade-previsao-composicao">
+                        <section class="bloco-prioridade">
+                            <div class="titulo-secao">
+                                <div>
+                                    <h2>Previsibilidade financeira</h2>
+                                    <p>Projeção dos próximos três meses para o cenário selecionado.</p>
+                                </div>
+                                <span class="etiqueta-demo">CUSTOS PROJETADOS</span>
+                            </div>
+                            <article class="cartao painel-previsao">
+                                <div class="titulo-painel">
+                                    <div>
+                                        <h3>Projeção financeira — próximos 3 meses</h3>
+                                        <p>Computação constante; armazenamento e tráfego seguem o crescimento mensal configurado.</p>
+                                    </div>
+                                </div>
+                                <div id="previsaoMensal" class="previsao-mensal" aria-live="polite"></div>
+                                <p class="descricao-orcamento">Estimativa gerencial baseada nas tarifas e premissas atuais; não representa faturamento real da AWS.</p>
+                            </article>
+                        </section>
+
+                        <section class="bloco-prioridade">
+                            <div class="titulo-secao">
+                                <div>
+                                    <h2>Composição dos custos</h2>
+                                    <p>Distribuição entre processamento, memória, armazenamento e rede.</p>
+                                </div>
+                            </div>
+                            <div class="grade-custos">
+                                <article class="cartao resultado-custos">
+                                    <div class="destaque-custo">
+                                        <div>
+                                            <small>Variação ante a configuração de referência</small>
+                                            <span class="texto-pequeno" id="billingDeltaPct">Calculando comparação</span>
+                                        </div>
+                                        <span class="situacao-custo">Projeção mensal</span>
+                                    </div>
+                                    <div class="cartoes-custos">
+                                        <div class="subcartao-custo">
+                                            <label>Configuração financeira de referência</label>
+                                            <strong id="billingBase">—</strong>
+                                            <small>8 nós + recursos de referência</small>
+                                        </div>
+                                        <div class="subcartao-custo enfase">
+                                            <label>Impacto do cenário atual</label>
+                                            <strong id="billingDelta">—</strong>
+                                            <small id="billingEvaluation">Aguardando simulação.</small>
+                                        </div>
+                                    </div>
+                                    <div class="rotulo-composicao">Distribuição estimada por componente</div>
+                                    <div aria-label="Composição estimada dos custos" class="barra-custos" id="billingStack"></div>
+                                    <div class="linhas-custos" id="billingRows"></div>
+                                    <p class="observacao-calculo">Tarifas de computação e armazenamento consultadas no catálogo AWS; câmbio e transferência são premissas configuráveis.</p>
+                                </article>
+
+                                <article class="cartao painel-orcamento">
+                                    <h3>Limites e análise financeira</h3>
+                                    <p class="descricao-orcamento">Acompanhe como a estimativa se compara ao orçamento definido.</p>
+                                    <progress id="orcamentoProgresso" value="0" max="100"
+                                        aria-label="Percentual do orçamento utilizado"></progress>
+                                    <p id="orcamentoSituacao" role="status" aria-live="polite">Aguardando atualização financeira.</p>
+                                    <div id="insightsFinanceiros" aria-live="polite"></div>
+                                    <details class="detalhamento-financeiro">
+                                        <summary>Detalhar orçamento por componente</summary>
+                                        <p class="descricao-orcamento">CPU e RAM são parcelas do custo computacional.</p>
+                                        <div id="custosComponentes" aria-live="polite"></div>
+                                    </details>
+                                    <p id="statusFinanceiro" class="status-financeiro" role="status" aria-live="polite">
+                                        Aguardando atualização da simulação financeira.
+                                    </p>
+                                </article>
+                            </div>
+                        </section>
+                    </div>
+
+                    <div class="bloco-prioridade">
+                        <div class="titulo-secao">
+                            <div>
+                                <h2>Simulação e planejamento</h2>
+                                <p>Compare alternativas de capacidade com as mesmas premissas financeiras.</p>
+                            </div>
+                        </div>
+                        <details class="detalhamento-financeiro">
+                            <summary>Comparar alternativas de expansão</summary>
+                            <div class="cartao painel-projecoes">
+                                <div class="titulo-painel">
+                                    <div>
+                                        <h3>Impacto financeiro das alternativas</h3>
+                                        <p>Os nós usados no simulador são independentes da quantidade encontrada no histórico operacional.</p>
+                                    </div>
+                                    <span class="texto-pequeno">R$/mês • custos projetados</span>
+                                </div>
+                                <div class="colunas-projecao" id="forecastBars" aria-live="polite"></div>
+                                <p class="descricao-projecao">Expandir pode aumentar a capacidade disponível, mas não garante a resolução de problemas operacionais. Valide o dimensionamento com a equipe técnica.</p>
+                            </div>
+                        </details>
+                    </div>
+                </section>
+
                 <section class="secao" id="decisoes">
                     <div class="titulo-secao">
                         <div>
-                            <h2>Recomendações estratégicas</h2>
-                            <p>
-                                Riscos identificados no histórico operacional e alternativas
-                                que podem exigir investimento financeiro.
-                            </p>
-                        </div><span class="dica-secao">As recomendações orientam a avaliação de investimentos e devem
-                            ser validadas pela equipe técnica.</span>
+                            <h2>Decisões e plano de ação</h2>
+                            <p>Use as evidências do período e avalie alternativas sem tratar expansão como garantia de solução.</p>
+                        </div>
+                        <span class="dica-secao">Estimativas financeiras apoiam a avaliação; devem ser validadas pela equipe técnica.</span>
                     </div>
                     <div class="estrutura-decisoes">
-                        <div class="lista-decisoes" id="decisionList"></div>
+                        <div class="lista-decisoes" id="decisionList" aria-live="polite"></div>
                         <aside class="cartao plano">
                             <div class="cabecalho-plano">
                                 <div>
+                                    <span class="etiqueta-contexto">ACOMPANHAMENTO</span>
                                     <h3>Meu plano de ação</h3>
-                                    <p class="dica-plano">Transforme um insight em um item para análise.</p>
-                                </div><span class="contador" id="planCount">0 itens</span>
+                                    <p class="dica-plano">Transforme uma recomendação em item para análise.</p>
+                                </div>
+                                <span class="contador" id="planCount">0 itens</span>
                             </div>
                             <ul class="lista-plano" id="planList">
-                                <li class="plano-vazio">Selecione “Adicionar ao plano” em uma das recomendações.</li>
+                                <li class="plano-vazio">Selecione “Adicionar ao plano” em uma recomendação.</li>
                             </ul>
-                            <div class="rodape-plano"><strong>Como usar:</strong> documente as decisões no relatório.
-                                Itens salvos ficam apenas neste navegador (localStorage).</div>
+                            <div class="rodape-plano"><strong>Persistência por empresa:</strong> os itens ficam salvos neste navegador, associados à empresa identificada.</div>
                         </aside>
                     </div>
                 </section>
+
                 <section class="secao" id="relatorios">
-
-                    <div class="cartao painel-relatorio">
-
+                    <article class="cartao painel-relatorio">
                         <div>
-                            <h3>Relatório executivo</h3>
-
-                            <p>
-                                Consulte as informações gerenciais do período
-                                selecionado e salve uma cópia da dashboard em PDF.
-                            </p>
-
-                            <p class="descricao-orcamento">
-                                Gere um relatório executivo consolidado com os indicadores
-                                históricos, estimativas financeiras, previsões e recomendações
-                                gerenciais do período selecionado.
-                            </p>
+                            <span class="etiqueta-contexto">COMUNICAÇÃO EXECUTIVA</span>
+                            <h3>Relatórios executivos</h3>
+                            <p>Gere o PDF com o período operacional e o cenário financeiro selecionados.</p>
+                            <p class="descricao-orcamento">Os relatórios só podem ser gerados quando os dados operacionais e financeiros necessários estiverem disponíveis e atualizados.</p>
                         </div>
-
                         <div class="acoes-relatorio">
-
-                            <button class="botao primario" id="buttonRelatorio" type="button">
+                            <button class="botao primario" id="buttonRelatorio" type="button" disabled>
                                 Gerar relatório executivo
                             </button>
-
-                            <button class="botao" id="buttonPrint" type="button">
-                                Imprimir dashboard
-                            </button>
-
                         </div>
-
-                    </div>
-
+                    </article>
                 </section>
+
                 <p class="nota-rodape">
                     <strong>Metodologia:</strong>
-
-                    Os indicadores operacionais consideram o histórico
-                    do período selecionado. As projeções financeiras utilizam
-                    tarifas públicas da AWS e parâmetros de infraestrutura
-                    definidos pelo gestor. As recomendações apoiam a avaliação
-                    de investimentos e o planejamento estratégico.
+                    os indicadores operacionais usam o histórico do período selecionado. As projeções financeiras usam tarifas públicas da AWS e os parâmetros configurados pelo gestor; não representam faturamento real. Recomendações apoiam a avaliação de investimentos e o planejamento.
                 </p>
 
-                <div class="mensagem-flutuante" hidden="" id="toast" role="status"></div>
-                <div class="fundo-modal" hidden="" id="overlay" role="presentation">
+                <div class="mensagem-flutuante" hidden id="toast" role="status"></div>
+                <div class="fundo-modal" hidden id="overlay" role="presentation">
                     <div aria-labelledby="dialogTitle" aria-modal="true" class="modal" role="dialog">
                         <div class="cabecalho-modal">
-                            <h3 id="dialogTitle">Detalhes</h3><button aria-label="Fechar" class="fechar"
-                                id="closeDialog" type="button">×</button>
+                            <h3 id="dialogTitle">Detalhes</h3>
+                            <button aria-label="Fechar" class="fechar" id="closeDialog" type="button">×</button>
                         </div>
                         <p id="dialogText"></p>
                     </div>
                 </div>
-
             </main>
         </div>
     </div>
-    <!-- Script compartilhado: sidebar, cabeçalho, notificações e permissões -->
     <script src="./js/painel_shell.js"></script>
-    <!-- Script da dashboard: dados DEMO, análise, gráfico SVG, simulador e relatórios -->
     <script src="./js/painel_gestor_insight.js"></script>
 </body>
+
+</html>

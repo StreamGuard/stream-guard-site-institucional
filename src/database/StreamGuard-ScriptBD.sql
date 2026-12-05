@@ -1,9 +1,10 @@
 
-DROP DATABASE IF EXISTS StreamGuard;
-CREATE DATABASE StreamGuard;
+CREATE DATABASE IF NOT EXISTS StreamGuard
+    CHARACTER SET utf8mb4
+    COLLATE utf8mb4_unicode_ci;
 USE StreamGuard;
 
-CREATE TABLE empresa (
+CREATE TABLE IF NOT EXISTS empresa (
     id_empresa INT AUTO_INCREMENT PRIMARY KEY,
     razao_social VARCHAR(100) NOT NULL,
     cnpj CHAR(14) NOT NULL UNIQUE,
@@ -14,12 +15,12 @@ CREATE TABLE empresa (
     dt_cadastro DATETIME DEFAULT NOW()
 );
 
-CREATE TABLE permissao (
+CREATE TABLE IF NOT EXISTS permissao (
     id_permissao INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL
 );
 
-CREATE TABLE usuario (
+CREATE TABLE IF NOT EXISTS usuario (
     id_usuario INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     cargo VARCHAR(50),
@@ -37,7 +38,7 @@ CREATE TABLE usuario (
         REFERENCES permissao(id_permissao)
 );
 
-CREATE TABLE equipamentos (
+CREATE TABLE IF NOT EXISTS equipamentos (
     id_equipamentos INT AUTO_INCREMENT PRIMARY KEY,
     hostname VARCHAR(100) NOT NULL,
     codigo_agente VARCHAR(64) NOT NULL UNIQUE,
@@ -56,13 +57,13 @@ CREATE TABLE equipamentos (
 
 -- tipo UNIQUE: garante um único componente por tipo (CPU, RAM, ...),
 -- evitando que o "SELECT ... WHERE tipo = X LIMIT 1" pegue um id diferente do atual
-CREATE TABLE componente (
+CREATE TABLE IF NOT EXISTS componente (
     id_componente INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(100) NOT NULL,
     tipo VARCHAR(50) NOT NULL UNIQUE
 );
 
-CREATE TABLE equipamento_componente (
+CREATE TABLE IF NOT EXISTS equipamento_componente (
     id_equipamento_componente INT AUTO_INCREMENT PRIMARY KEY,
     fk_equipamento INT NOT NULL,
     fk_componente INT NOT NULL,
@@ -78,7 +79,7 @@ CREATE TABLE equipamento_componente (
     UNIQUE (fk_equipamento, fk_componente)
 );
 
-CREATE TABLE metrica (
+CREATE TABLE IF NOT EXISTS metrica (
     id_metrica INT AUTO_INCREMENT PRIMARY KEY,
     tipo VARCHAR(50) NOT NULL,
     nome VARCHAR(255) NOT NULL,
@@ -89,7 +90,7 @@ CREATE TABLE metrica (
         REFERENCES componente(id_componente)
 );
 
-CREATE TABLE config_metrica (
+CREATE TABLE IF NOT EXISTS config_metrica (
     id_config_metrica INT AUTO_INCREMENT PRIMARY KEY,
     habilitado TINYINT(1) NOT NULL DEFAULT 1,
     intervalo_coleta INT NOT NULL,
@@ -107,70 +108,57 @@ CREATE TABLE config_metrica (
     UNIQUE (fk_equipamento_componente, fk_metrica)
 );
 
--- DADOS DE TESTE
--- Sample data to test (optional) --------------------------
+-- Dados de referência do projeto. Os INSERTs abaixo são aditivos e repetíveis.
+INSERT INTO permissao (nome)
+SELECT nova.nome
+FROM (
+    SELECT 'Root' AS nome
+    UNION ALL SELECT 'Admin'
+    UNION ALL SELECT 'Gerente'
+    UNION ALL SELECT 'User'
+) AS nova
+WHERE NOT EXISTS (
+    SELECT 1 FROM permissao existente WHERE existente.nome = nova.nome
+);
 
-INSERT INTO permissao (nome) 
-VALUES 
-('Root'),
-('Admin'),
-('Gerente'),
-('User');
-
-INSERT INTO empresa
+INSERT IGNORE INTO empresa
 (razao_social, cnpj, nome_resp, email, telefone, codigo_empresa)
 VALUES
 ('Tech Stream Ltda', '12345678000199', 'Maria Silva',
  'contato@techstream.com', '5511999999999', 'ABC12345');
 
 
-INSERT INTO usuario
+INSERT IGNORE INTO usuario
 (nome, cargo, email, senha_hash, fk_empresa, fk_permissao)
 VALUES
 ('Joao Souza', 'Analista de TI', 'joao@techstream.com',
  'hash_exemplo', 1, 1);
 
-INSERT INTO equipamentos
-(hostname, codigo_agente, sistema_operacional, versao_so,
+INSERT IGNORE INTO equipamentos
+(id_equipamentos, hostname, codigo_agente, sistema_operacional, versao_so,
  arquitetura, tipo, ip, status, dt_atualizacao, fk_empresa)
 VALUES
-('srv-stream-01', 'AGENTE-0001', 'Ubuntu', '22.04',
+(1, 'srv-stream-01', 'AGENTE-0001', 'Ubuntu', '22.04',
  'x86_64', 'Servidor', '192.168.0.10', 'Ativo', NOW(), 1);
 
-INSERT INTO componente (nome, tipo)
+-- Estes quatro IDs precisam continuar alinhados ao servidor_id do Gold/gold/1/.
+INSERT IGNORE INTO equipamentos
+(id_equipamentos, hostname, codigo_agente, sistema_operacional, versao_so,
+ arquitetura, tipo, ip, status, dt_atualizacao, fk_empresa)
+VALUES
+(2, 'srv-techstream-02', 'AGENTE_060f317bc02146b48b093ee504da4678', 'Linux', 'Ubuntu', 'x86_64', NULL, NULL, NULL, NULL, 1),
+(3, 'stream-edge-br-03', 'AGENTE_35e0b7a56ee9461bb9748f17e8bf0a74', 'Linux', 'Ubuntu', 'x86_64', NULL, NULL, NULL, NULL, 1),
+(4, 'stream-edge-br-04', 'AGENTE_9e8311daf7b145438eb6ec22395b80e1', 'Linux', 'Ubuntu', 'x86_64', NULL, NULL, NULL, NULL, 1),
+(5, 'stream-edge-br-05', 'AGENTE_62b7bc998cd24170b378d3e8ef40eca1', 'Linux', 'Ubuntu', 'x86_64', NULL, NULL, NULL, NULL, 1);
+
+INSERT IGNORE INTO componente (nome, tipo)
 VALUES
 ('Processador', 'CPU'),
 ('Memória RAM', 'RAM'),
 ('Disco', 'Armazenamento'),
 ('Rede', 'Rede');
 
-INSERT INTO equipamento_componente
-(fk_equipamento, fk_componente, data_instalacao, status)
-VALUES
-(1, 1, NOW(), 'Ativo'),
-(1, 2, NOW(), 'Ativo'),
-(1, 3, NOW(), 'Ativo');
-
-INSERT INTO metrica (tipo, nome, unidade, fk_componente)
-VALUES
-('Uso', 'Uso da CPU', '%', 1),
-('Uso', 'Uso da Memória', '%', 2),
-('Uso', 'Uso do Disco', '%', 3);
-
-INSERT INTO metrica (tipo, nome, unidade, fk_componente)
-SELECT 'Uso', 'Uso da Rede', '%', id_componente
-FROM componente
-WHERE tipo = 'Rede';
-
-INSERT INTO config_metrica
-(habilitado, intervalo_coleta, limite_maximo,
- limite_minimo, fk_equipamento_componente, fk_metrica)
-VALUES
-(1, 5, 90.00, 0.00, 1, 1),
-(1, 5, 85.00, 0.00, 2, 2),
-(1, 10, 90.00, 0.00, 3, 3);
-
-INSERT INTO empresa
+INSERT IGNORE INTO empresa
 (razao_social, cnpj, nome_resp, email, telefone, codigo_empresa, dt_cadastro)
 VALUES
 ('Stream Prime Ltda', '23456789000188', 'Ana Beatriz', 'contato@streamprime.com', '5511988880002', 'DEF23456', DATE_SUB(NOW(), INTERVAL 2 HOUR)),
@@ -185,7 +173,7 @@ VALUES
 ('Broadcast+ Ltda', '11223344000155', 'João Pedro', 'contato@broadcastplus.com.br', '5511988880011', 'EFG11223', DATE_SUB(NOW(), INTERVAL 400 DAY));
 
 
-INSERT INTO usuario
+INSERT IGNORE INTO usuario
 (nome, cargo, email, senha_hash, fk_empresa, fk_permissao, dt_ultimo_acesso)
 VALUES
 ('Marina Prado', 'Administradora', 'admin.prime@streamprime.com', 'hash_exemplo', 2, 2, DATE_SUB(NOW(), INTERVAL 2 HOUR)),
@@ -228,30 +216,33 @@ VALUES
 ('André Luiz', 'Gerente de TI', 'gerente.broadcast@broadcastplus.com.br', 'hash_exemplo', 11, 3, DATE_SUB(NOW(), INTERVAL 3 DAY)),
 ('Isabela Pinto', 'Analista', 'user.broadcast@broadcastplus.com.br', 'hash_exemplo', 11, 4, DATE_SUB(NOW(), INTERVAL 15 DAY));
 
-INSERT INTO equipamentos
-(hostname, codigo_agente, sistema_operacional, versao_so,
+INSERT IGNORE INTO equipamentos
+(id_equipamentos, hostname, codigo_agente, sistema_operacional, versao_so,
  arquitetura, tipo, ip, status, dt_atualizacao, fk_empresa)
 VALUES
-('srv-prime-01', 'AGENTE-0002', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.2.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 2),
-('srv-prime-02', 'AGENTE-0003', 'Debian', '12', 'x86_64', 'Servidor', '10.0.2.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 2),
-('srv-livecast-01', 'AGENTE-0004', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.3.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 3),
-('srv-livecast-02', 'AGENTE-0005', 'Debian', '12', 'x86_64', 'Servidor', '10.0.3.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 3),
-('srv-playstream-01', 'AGENTE-0006', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.4.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 4),
-('srv-playstream-02', 'AGENTE-0007', 'Debian', '12', 'x86_64', 'Servidor', '10.0.4.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 4),
-('srv-cinewave-01', 'AGENTE-0008', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.5.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 5),
-('srv-cinewave-02', 'AGENTE-0009', 'Debian', '12', 'x86_64', 'Servidor', '10.0.5.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 5),
-('srv-turbocast-01', 'AGENTE-0010', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.6.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 6),
-('srv-turbocast-02', 'AGENTE-0011', 'Debian', '12', 'x86_64', 'Servidor', '10.0.6.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 6),
-('srv-nexoplay-01', 'AGENTE-0012', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.7.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 7),
-('srv-nexoplay-02', 'AGENTE-0013', 'Debian', '12', 'x86_64', 'Servidor', '10.0.7.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 7),
-('srv-alphastream-01', 'AGENTE-0014', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.8.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 8),
-('srv-alphastream-02', 'AGENTE-0015', 'Debian', '12', 'x86_64', 'Servidor', '10.0.8.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 8),
-('srv-ondamedia-01', 'AGENTE-0016', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.9.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 9),
-('srv-ondamedia-02', 'AGENTE-0017', 'Debian', '12', 'x86_64', 'Servidor', '10.0.9.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 9),
-('srv-visionplay-01', 'AGENTE-0018', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.10.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 10),
-('srv-visionplay-02', 'AGENTE-0019', 'Debian', '12', 'x86_64', 'Servidor', '10.0.10.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 10),
-('srv-broadcast-01', 'AGENTE-0020', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.11.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 11),
-('srv-broadcast-02', 'AGENTE-0021', 'Debian', '12', 'x86_64', 'Servidor', '10.0.11.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 11);
+(22, 'srv-prime-01', 'AGENTE-0002', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.2.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 2),
+(23, 'srv-prime-02', 'AGENTE-0003', 'Debian', '12', 'x86_64', 'Servidor', '10.0.2.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 2),
+(24, 'srv-livecast-01', 'AGENTE-0004', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.3.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 3),
+(25, 'srv-livecast-02', 'AGENTE-0005', 'Debian', '12', 'x86_64', 'Servidor', '10.0.3.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 3),
+(6, 'srv-playstream-01', 'AGENTE-0006', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.4.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 4),
+(7, 'srv-playstream-02', 'AGENTE-0007', 'Debian', '12', 'x86_64', 'Servidor', '10.0.4.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 4),
+(8, 'srv-cinewave-01', 'AGENTE-0008', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.5.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 5),
+(9, 'srv-cinewave-02', 'AGENTE-0009', 'Debian', '12', 'x86_64', 'Servidor', '10.0.5.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 5),
+(10, 'srv-turbocast-01', 'AGENTE-0010', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.6.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 6),
+(11, 'srv-turbocast-02', 'AGENTE-0011', 'Debian', '12', 'x86_64', 'Servidor', '10.0.6.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 6),
+(12, 'srv-nexoplay-01', 'AGENTE-0012', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.7.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 7),
+(13, 'srv-nexoplay-02', 'AGENTE-0013', 'Debian', '12', 'x86_64', 'Servidor', '10.0.7.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 7),
+(14, 'srv-alphastream-01', 'AGENTE-0014', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.8.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 8),
+(15, 'srv-alphastream-02', 'AGENTE-0015', 'Debian', '12', 'x86_64', 'Servidor', '10.0.8.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 8),
+(32, 'srv-alphastream-03', 'AGENTE-0028', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.8.13', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 8),
+(36, 'srv-alphastream-04', 'AGENTE-0036', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.8.14', 'Ativo', NOW(), 8),
+(37, 'srv-alphastream-05', 'AGENTE-0037', 'Debian', '12', 'x86_64', 'Servidor', '10.0.8.15', 'Ativo', NOW(), 8),
+(16, 'srv-ondamedia-01', 'AGENTE-0016', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.9.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 9),
+(17, 'srv-ondamedia-02', 'AGENTE-0017', 'Debian', '12', 'x86_64', 'Servidor', '10.0.9.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 9),
+(18, 'srv-visionplay-01', 'AGENTE-0018', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.10.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 10),
+(19, 'srv-visionplay-02', 'AGENTE-0019', 'Debian', '12', 'x86_64', 'Servidor', '10.0.10.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 10),
+(20, 'srv-broadcast-01', 'AGENTE-0020', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.11.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 11),
+(21, 'srv-broadcast-02', 'AGENTE-0021', 'Debian', '12', 'x86_64', 'Servidor', '10.0.11.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 11);
 
 INSERT IGNORE INTO equipamento_componente
 (fk_equipamento, fk_componente, data_instalacao, status)
@@ -259,38 +250,95 @@ SELECT eq.id_equipamentos, c.id_componente, DATE_SUB(NOW(), INTERVAL 30 DAY), 'A
 FROM equipamentos eq
 CROSS JOIN componente c;
 
+-- Métricas já presentes no banco local e métricas de rede existentes no Gold.
+-- A busca por tipo + componente evita duplicar definições ao reexecutar o script.
+INSERT INTO metrica (tipo, nome, unidade, fk_componente)
+SELECT nova.tipo, nova.nome, nova.unidade, c.id_componente
+FROM (
+    SELECT 'Uso' AS tipo, 'Uso da CPU' AS nome, '%' AS unidade, 'CPU' AS componente
+    UNION ALL SELECT 'CARGA_CPU_1M', 'Carga da CPU - 1 minuto', 'load', 'CPU'
+    UNION ALL SELECT 'CARGA_CPU_5M', 'Carga da CPU - 5 minutos', 'load', 'CPU'
+    UNION ALL SELECT 'CARGA_CPU_15M', 'Carga da CPU - 15 minutos', 'load', 'CPU'
+    UNION ALL SELECT 'Uso', 'Uso da Memória', '%', 'RAM'
+    UNION ALL SELECT 'RAM_DISPONIVEL', 'RAM disponível', 'bytes', 'RAM'
+    UNION ALL SELECT 'Uso', 'Uso do Disco', '%', 'Armazenamento'
+    UNION ALL SELECT 'TAXA_LEITURA_DISCO', 'Taxa de leitura do disco', 'bytes/s', 'Armazenamento'
+    UNION ALL SELECT 'TAXA_ESCRITA_DISCO', 'Taxa de escrita do disco', 'bytes/s', 'Armazenamento'
+    UNION ALL SELECT 'Uso', 'Uso da Rede', '%', 'Rede'
+    UNION ALL SELECT 'CAPACIDADE_REDE', 'Capacidade da rede', 'bytes/s', 'Rede'
+    UNION ALL SELECT 'TAXA_ENVIO_REDE', 'Taxa de envio da rede', 'bytes/s', 'Rede'
+    UNION ALL SELECT 'TAXA_RECEBIMENTO_REDE', 'Taxa de recebimento da rede', 'bytes/s', 'Rede'
+    UNION ALL SELECT 'PERDA_PACOTES', 'Perda de pacotes', '%', 'Rede'
+) AS nova
+JOIN componente c ON c.tipo = nova.componente
+WHERE NOT EXISTS (
+    SELECT 1
+    FROM metrica existente
+    WHERE existente.tipo = nova.tipo
+      AND existente.fk_componente = c.id_componente
+);
+
 INSERT INTO config_metrica
 (habilitado, intervalo_coleta, limite_maximo, limite_minimo, fk_equipamento_componente, fk_metrica)
-SELECT 1, 5, 90.00, 0.00, faltantes.id_equipamento_componente, faltantes.id_metrica
-FROM (
-    SELECT ec.id_equipamento_componente, m.id_metrica
-    FROM equipamento_componente ec
-    INNER JOIN metrica m
-        ON m.fk_componente = ec.fk_componente
-    LEFT JOIN config_metrica cm
-        ON cm.fk_equipamento_componente = ec.id_equipamento_componente
-       AND cm.fk_metrica = m.id_metrica
-    WHERE cm.id_config_metrica IS NULL
-) AS faltantes;
-
 SELECT
-    e.razao_social,
-    eq.hostname,
-    c.nome AS componente,
-    c.tipo AS tipo_componente,
-    m.nome AS metrica,
-    cm.intervalo_coleta,
-    cm.limite_maximo,
-    cm.habilitado
-FROM empresa e
-JOIN equipamentos eq
-    ON eq.fk_empresa = e.id_empresa
-JOIN equipamento_componente ec
-    ON ec.fk_equipamento = eq.id_equipamentos
-JOIN componente c
-    ON c.id_componente = ec.fk_componente
-JOIN metrica m
-    ON m.fk_componente = c.id_componente
-JOIN config_metrica cm
+    1,
+    CASE WHEN c.tipo = 'Armazenamento' AND m.tipo = 'Uso' THEN 10 ELSE 5 END,
+    CASE
+        WHEN m.tipo = 'Uso' AND c.tipo = 'CPU' THEN 90.00
+        WHEN m.tipo = 'Uso' AND c.tipo = 'RAM' THEN 85.00
+        WHEN m.tipo = 'Uso' AND c.tipo IN ('Armazenamento', 'Rede') THEN 90.00
+        WHEN m.tipo = 'PERDA_PACOTES' THEN 5.00
+        ELSE NULL
+    END,
+    CASE
+        WHEN m.tipo = 'Uso' AND c.tipo IN ('CPU', 'RAM', 'Armazenamento', 'Rede') THEN 0.00
+        WHEN m.tipo = 'PERDA_PACOTES' THEN 0.00
+        ELSE NULL
+    END,
+    ec.id_equipamento_componente,
+    m.id_metrica
+FROM equipamentos eq
+JOIN equipamento_componente ec ON ec.fk_equipamento = eq.id_equipamentos
+JOIN componente c ON c.id_componente = ec.fk_componente
+JOIN metrica m ON m.fk_componente = c.id_componente
+LEFT JOIN config_metrica cm
     ON cm.fk_equipamento_componente = ec.id_equipamento_componente
-    AND cm.fk_metrica = m.id_metrica;
+   AND cm.fk_metrica = m.id_metrica
+WHERE cm.id_config_metrica IS NULL
+  AND (
+      (m.tipo = 'Uso' AND c.tipo IN ('CPU', 'RAM', 'Armazenamento'))
+      OR (
+          m.tipo = 'Uso'
+          AND c.tipo = 'Rede'
+          AND eq.codigo_agente NOT IN (
+              'AGENTE_060f317bc02146b48b093ee504da4678',
+              'AGENTE_35e0b7a56ee9461bb9748f17e8bf0a74',
+              'AGENTE_9e8311daf7b145438eb6ec22395b80e1',
+              'AGENTE_62b7bc998cd24170b378d3e8ef40eca1'
+          )
+      )
+      OR (
+          m.tipo IN ('CAPACIDADE_REDE', 'TAXA_ENVIO_REDE', 'TAXA_RECEBIMENTO_REDE', 'PERDA_PACOTES')
+          AND eq.fk_empresa = 1
+          AND eq.id_equipamentos BETWEEN 1 AND 5
+          AND c.tipo = 'Rede'
+      )
+      OR (
+          m.tipo IN (
+              'CARGA_CPU_1M', 'CARGA_CPU_5M', 'CARGA_CPU_15M',
+              'RAM_DISPONIVEL', 'TAXA_LEITURA_DISCO', 'TAXA_ESCRITA_DISCO'
+          )
+          AND eq.fk_empresa = 1
+          AND eq.codigo_agente IN (
+              'AGENTE_060f317bc02146b48b093ee504da4678',
+              'AGENTE_35e0b7a56ee9461bb9748f17e8bf0a74',
+              'AGENTE_9e8311daf7b145438eb6ec22395b80e1',
+              'AGENTE_62b7bc998cd24170b378d3e8ef40eca1'
+          )
+          AND (
+              (m.tipo LIKE 'CARGA_CPU_%' AND c.tipo = 'CPU')
+              OR (m.tipo = 'RAM_DISPONIVEL' AND c.tipo = 'RAM')
+              OR (m.tipo IN ('TAXA_LEITURA_DISCO', 'TAXA_ESCRITA_DISCO') AND c.tipo = 'Armazenamento')
+          )
+      )
+  );

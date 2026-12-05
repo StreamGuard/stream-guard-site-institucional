@@ -50,7 +50,9 @@
 
     // CONFIGURAÇÕES FINANCEIRAS
     const BASE_CUSTOS = { servidores: 8, armazenamento: 1200, trafego: 4 };
-    const ESTADO = { servidores: [], acoes: [], cenario: 'pico', custos: null };
+    const ESTADO = { servidores: [], acoes: [], custos: null };
+    let estadoOperacional = 'carregando';
+    let simulacaoFinanceiraAtualizando = true;
     // FUNÇÕES AUXILIARES
 
     function classificar(fator) {
@@ -73,6 +75,15 @@
 
     function moedaDolar(numero) {
         return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'USD' }).format(numero);
+    }
+
+    function moedaDolarPrecisa(numero) {
+        return new Intl.NumberFormat('pt-BR', {
+            style: 'currency',
+            currency: 'USD',
+            minimumFractionDigits: 4,
+            maximumFractionDigits: 6
+        }).format(numero);
     }
 
     function numeroFormatado(numero) {
@@ -233,9 +244,19 @@
         let servidoresGold = obterServidoresGold();
         if (servidoresGold.length === 0) {
             $('kpiRisk').textContent = '—';
-            $('kpiRiskNote').textContent = 'Histórico operacional indisponível';
-            $('noticeTitle').textContent = 'Aguardando histórico operacional';
-            $('noticeDesc').textContent = 'Os riscos serão analisados após a atualização do histórico operacional.';
+            if (estadoOperacional === 'sem-dados') {
+                $('kpiRiskNote').textContent = 'Nenhuma métrica completa no período';
+                $('noticeTitle').textContent = 'Sem dados operacionais';
+                $('noticeDesc').textContent = 'Não foi possível confirmar a presença ou ausência de riscos neste período.';
+            } else if (estadoOperacional === 'indisponivel') {
+                $('kpiRiskNote').textContent = 'Histórico operacional indisponível';
+                $('noticeTitle').textContent = 'Não foi possível avaliar os riscos';
+                $('noticeDesc').textContent = 'Verifique o acesso e a disponibilidade do histórico operacional.';
+            } else {
+                $('kpiRiskNote').textContent = 'Consultando o período selecionado';
+                $('noticeTitle').textContent = 'Aguardando histórico operacional';
+                $('noticeDesc').textContent = 'Os riscos serão avaliados após a atualização dos dados.';
+            }
             return;
         }
         let servidoresComAlertas = 0;
@@ -267,7 +288,9 @@
             alternativas++;
         }
         $('kpiRisk').textContent = servidoresComAlertas + ' de ' + servidoresGold.length;
-        $('kpiRiskNote').textContent = 'Alertas no período selecionado';
+        $('kpiRiskNote').textContent =
+            servidoresComAlertas + ' servidor(es) em atenção de ' +
+            servidoresGold.length + ' analisados no período.';
         if (alternativas > 0) {
             $('noticeTitle').textContent = alternativas + ' investimento(s) a avaliar';
             $('noticeDesc').textContent =
@@ -286,6 +309,7 @@
     let temporizadorFinanceiro;
     let versaoFinanceira = 0;
     let tarifasAwsCarregadas = false;
+    let regiaoTarifasAws = '';
     let comparacoesFinanceiras = null;
     let mensagemComparacoesFinanceiras = 'Calculando impacto financeiro da alternativa...';
 
@@ -305,13 +329,39 @@
     // Guarda a configuração separadamente para cada empresa neste navegador.
 
     function chaveOrcamentoGerencial() {
-        let empresaId = (window.SG && SG.empresa.codigo) || sessionStorage.getItem('ID_EMPRESA') || 'local';
+        let empresaId = identificadorEmpresaGerencial();
+        if (!empresaId) {
+            return null;
+        }
         return 'streamguard_orcamento_gerencial_' + empresaId;
+    }
+
+    function chavePlanoGerencial() {
+        let empresaId = identificadorEmpresaGerencial();
+        if (!empresaId) {
+            return null;
+        }
+        return 'streamguard:painel-gestor:acoes:v1:' + empresaId;
+    }
+
+    function identificadorEmpresaGerencial() {
+        let codigoEmpresa = window.SG && window.SG.empresa
+            ? window.SG.empresa.codigo
+            : null;
+        let empresaId = Number(codigoEmpresa || sessionStorage.getItem('ID_EMPRESA'));
+        if (!Number.isSafeInteger(empresaId) || empresaId <= 0) {
+            return null;
+        }
+        return String(empresaId);
     }
 
     function salvarOrcamentoLocal() {
         try {
-            localStorage.setItem(chaveOrcamentoGerencial(), JSON.stringify(obterConfiguracaoFinanceira()));
+            let chave = chaveOrcamentoGerencial();
+            if (!chave) {
+                return;
+            }
+            localStorage.setItem(chave, JSON.stringify(obterConfiguracaoFinanceira()));
         } catch (erro) {
             console.error('Não foi possível salvar o orçamento:', erro);
         }
@@ -320,13 +370,15 @@
     // TRATAMENTO DE PARÂMETROS FINANCEIROS
 
     function mostrarErroParametrosFinanceiros(mensagem) {
+        simulacaoFinanceiraAtualizando = false;
         $('statusFinanceiro').textContent = mensagem;
         $('kpiCost').textContent = '—';
         $('kpiCostNote').textContent = 'Simulação indisponível';
+        $('billingUsd').textContent = 'Simulação indisponível';
         $('kpiMain').textContent = '—';
         $('kpiMainNote').textContent = 'Corrija os parâmetros financeiros';
-        $('billingTotal').textContent = '—';
-        $('billingUsd').textContent = '—';
+        $('kpiBudget').textContent = '—';
+        $('kpiBudget').closest('.cartao-indicador').classList.remove('alerta-orcamento');
         $('billingBase').textContent = '—';
         $('billingDelta').textContent = '—';
         $('billingDeltaPct').textContent = 'Comparação indisponível';
@@ -336,9 +388,6 @@
         $('billingRows').textContent = 'Composição indisponível. Corrija os parâmetros.';
         $('custosComponentes').innerHTML = '';
         $('insightsFinanceiros').innerHTML = '';
-        $('orcamentoPercentual').textContent = '—';
-        $('kpiBudget').textContent = $('orcamentoPercentual').textContent;
-        $('orcamentoSaldo').textContent = '—';
         $('orcamentoSituacao').textContent = 'Corrija os parâmetros financeiros.';
         $('orcamentoSituacao').style.color = 'var(--muted)';
         $('orcamentoProgresso').value = 0;
@@ -347,11 +396,13 @@
         mensagemComparacoesFinanceiras = 'Corrija os parâmetros financeiros para comparar as alternativas.';
         comparacoesFinanceiras = null;
         atualizarDecisoes();
+        atualizarEstadoRelatorio();
     }
     // Evita fazer uma requisição a cada tecla digitada.
 
     function agendarSimulacaoFinanceira() {
         versaoFinanceira++;
+        simulacaoFinanceiraAtualizando = true;
         if (ESTADO.custos) {
             ESTADO.custos.api = null;
         }
@@ -359,6 +410,8 @@
         comparacoesFinanceiras = null;
         mensagemComparacoesFinanceiras = 'Calculando impacto financeiro da alternativa...';
         atualizarDecisoes();
+        atualizarResumoCenarioFinanceiro();
+        atualizarEstadoRelatorio();
         let versaoAtual = versaoFinanceira;
         clearTimeout(temporizadorFinanceiro);
         let configuracao = obterConfiguracaoFinanceira();
@@ -660,6 +713,8 @@
             }
             exibirResultadoFinanceiro(resultado);
             ESTADO.custos.api = resultado;
+            simulacaoFinanceiraAtualizando = false;
+            atualizarEstadoRelatorio();
             atualizarReferenciaFinanceira(dados, resultado, versaoAtual);
             // Atualiza o gráfico de expansão utilizando o backend.
             atualizarGraficoExpansao(dados, resultado, versaoAtual);
@@ -677,18 +732,17 @@
                 return;
             }
             console.error('Erro na simulação financeira:', erro);
+            simulacaoFinanceiraAtualizando = false;
             $('forecastBars').textContent = 'Comparação de cenários indisponível.';
             $('kpiCost').textContent = '—';
             $('kpiCostNote').textContent = 'Simulação financeira indisponível';
-            $('billingTotal').textContent = '—';
-            $('billingUsd').textContent = '—';
+            $('billingUsd').textContent = 'Simulação indisponível';
             $('billingBase').textContent = '—';
             $('billingDelta').textContent = '—';
             $('billingDeltaPct').textContent = 'Comparação indisponível';
             $('billingEvaluation').textContent = 'Não foi possível calcular a simulação.';
-            $('orcamentoPercentual').textContent = '—';
-            $('kpiBudget').textContent = $('orcamentoPercentual').textContent;
-            $('orcamentoSaldo').textContent = '—';
+            $('kpiBudget').textContent = '—';
+            $('kpiBudget').closest('.cartao-indicador').classList.remove('alerta-orcamento');
             $('orcamentoSituacao').textContent = 'Não foi possível calcular o orçamento.';
             $('orcamentoSituacao').style.color = 'var(--muted)';
             $('orcamentoProgresso').value = 0;
@@ -706,6 +760,7 @@
     </p>
 `;
             $('statusFinanceiro').textContent = 'Não foi possível atualizar os custos: ' + erro.message;
+            atualizarEstadoRelatorio();
         }
     }
 
@@ -713,40 +768,38 @@
 
     function atualizarComposicaoFinanceira(resultado) {
         let componentes = resultado.componentes;
-        // O backend divide o custo EC2 entre CPU e RAM.
-        let computacao = Number(componentes.CPU.custo) + Number(componentes.RAM.custo);
-        let armazenamento = Number(componentes.Disco.custo);
-        let rede = Number(componentes.Rede.custo);
         let total = Number(resultado.custoTotal);
-        if (
-            !Number.isFinite(computacao) ||
-            !Number.isFinite(armazenamento) ||
-            !Number.isFinite(rede) ||
-            !Number.isFinite(total) ||
-            total < 0
-        ) {
+        if (!Number.isFinite(total) || total < 0) {
             throw new Error('Valores da composição financeira inválidos.');
         }
         let categorias = [
             {
-                nome: 'Capacidade computacional',
-                custo: computacao,
+                nome: 'Processamento (CPU)',
+                custo: Number(componentes.CPU.custo),
                 cor: CORES.CPU
             },
             {
-                nome: 'Disco / armazenamento',
-                custo: armazenamento,
+                nome: 'Memória (RAM)',
+                custo: Number(componentes.RAM.custo),
+                cor: CORES.RAM
+            },
+            {
+                nome: 'Armazenamento',
+                custo: Number(componentes.Disco.custo),
                 cor: CORES.Disco
             },
             {
-                nome: 'Saída de dados / rede',
-                custo: rede,
+                nome: 'Rede / transferência',
+                custo: Number(componentes.Rede.custo),
                 cor: CORES.Rede
             }
         ];
         let barraHtml = '';
         let linhasHtml = '';
         for (let categoria of categorias) {
+            if (!Number.isFinite(categoria.custo) || categoria.custo < 0) {
+                throw new Error('Valores da composição financeira inválidos.');
+            }
             let percentual = 0;
             if (total > 0) {
                 percentual = categoria.custo / total * 100;
@@ -832,7 +885,6 @@
         $('insightsFinanceiros').innerHTML = insightsHtml;
         let custoTotal = Number(resultado.custoTotal);
         if (Number.isFinite(custoTotal)) {
-            $('billingTotal').textContent = moedaReal(custoTotal);
             $('kpiCost').textContent = moedaReal(custoTotal);
             $('kpiCostNote').textContent = 'Conforme o cenário selecionado';
             // Converte para dólares usando o câmbio da simulação.
@@ -863,12 +915,9 @@
         }
         if (Number.isFinite(orcamentoTotal) && Number.isFinite(saldo) && orcamentoTotal > 0) {
             let percentual = custoTotal / orcamentoTotal * 100;
-            $('orcamentoPercentual').textContent = numeroFormatado(percentual) + '%';
-            $('kpiBudget').textContent = $('orcamentoPercentual').textContent;
+            $('kpiBudget').textContent = numeroFormatado(percentual) + '%';
+            $('kpiBudget').closest('.cartao-indicador').classList.toggle('alerta-orcamento', percentual >= 100);
             $('orcamentoProgresso').value = Math.min(percentual, 100);
-            $('orcamentoSaldo').textContent = saldo >= 0
-                ? moedaReal(saldo) + ' disponíveis'
-                : moedaReal(Math.abs(saldo)) + ' acima do limite';
             let situacao = 'Infraestrutura dentro do orçamento.';
             let cor = 'var(--mint)';
             if (percentual >= 100) {
@@ -882,9 +931,8 @@
             $('orcamentoSituacao').style.color = cor;
         }
         else {
-            $('orcamentoPercentual').textContent = '—';
-            $('kpiBudget').textContent = $('orcamentoPercentual').textContent;
-            $('orcamentoSaldo').textContent = '—';
+            $('kpiBudget').textContent = '—';
+            $('kpiBudget').closest('.cartao-indicador').classList.remove('alerta-orcamento');
             $('orcamentoSituacao').textContent = 'Defina um orçamento mensal válido.';
             $('orcamentoSituacao').style.color = 'var(--muted)';
             $('orcamentoProgresso').value = 0;
@@ -923,6 +971,43 @@
         }
     }
 
+    function atualizarResumoCenarioFinanceiro() {
+        let servidores = BASE_CUSTOS.servidores + valorCampo('extraNodes');
+        let armazenamento = valorCampo('storage');
+        let trafego = valorCampo('egress');
+        let orcamento = valorCampo('orcamentoMensal');
+        let crescimento = valorCampo('crescimentoMensal');
+        let cambio = valorCampo('fx');
+        let horas = valorCampo('hours');
+        let tarifaEc2 = valorCampo('priceNode');
+        let tarifaArmazenamento = valorCampo('priceStorage');
+        let tarifaRede = valorCampo('priceTraffic');
+        let configuracao = obterConfiguracaoFinanceira();
+        let distribuicao = configuracao.distribuicaoOrcamento;
+        let rateioCpu = valorCampo('rateioCpu');
+        let origemTarifas = tarifasAwsCarregadas
+            ? 'EC2/EBS consultadas no catálogo AWS' + (regiaoTarifasAws ? ' (' + regiaoTarifasAws + ')' : '')
+            : 'consulta de tarifas AWS indisponível; valores de referência exibidos';
+        $('scenarioResumo').textContent =
+            'Referência: ' + BASE_CUSTOS.servidores + ' nós. ' +
+            'Cenário simulado: ' + servidores + ' nós, ' +
+            numeroFormatado(armazenamento) + ' GB e ' +
+            numeroFormatado(trafego) + ' TB/mês. ' +
+            'Orçamento: ' + moedaReal(orcamento) + '/mês; crescimento: ' +
+            numeroFormatado(crescimento) + '% ao mês; câmbio: R$ ' +
+            numeroFormatado(cambio) + '/USD; ' + numeroFormatado(horas) +
+            ' horas/mês. Tarifas: EC2 ' + moedaDolarPrecisa(tarifaEc2) +
+            '/nó/h, armazenamento ' + moedaDolar(tarifaArmazenamento) +
+            '/GB-mês, rede ' + moedaDolar(tarifaRede) + '/GB. ' +
+            'Rateio computacional: CPU ' + numeroFormatado(rateioCpu) +
+            '% / RAM ' + numeroFormatado(100 - rateioCpu) + '%. ' +
+            'Orçamento por componente: CPU ' + numeroFormatado(distribuicao.CPU) +
+            '%, RAM ' + numeroFormatado(distribuicao.RAM) +
+            '%, armazenamento ' + numeroFormatado(distribuicao.Disco) +
+            '%, rede ' + numeroFormatado(distribuicao.Rede) + '%. ' +
+            origemTarifas + '.';
+    }
+
     async function carregarPrecosAws() {
         try {
             let resposta = await fetch('/gestor/precos');
@@ -942,20 +1027,20 @@
             $('priceNode').readOnly = true;
             $('priceStorage').readOnly = true;
             tarifasAwsCarregadas = true;
-            let texto = document.querySelector('.premissas p');
-            if (texto) {
-                texto.textContent =
-                    'Tarifas de computação e armazenamento consultadas no catálogo AWS para a região ' + precos.regiao + '. Transferência de dados e câmbio são ajustáveis.';
-            }
+            regiaoTarifasAws = String(precos.regiao || '');
+            $('precoAwsStatus').textContent =
+                'Tarifas de computação e armazenamento consultadas para ' +
+                (regiaoTarifasAws || 'a região configurada') +
+                '. A transferência de dados continua sendo uma premissa editável.';
+            atualizarResumoCenarioFinanceiro();
             atualizarBilling();
         } catch (erro) {
             tarifasAwsCarregadas = false;
+            regiaoTarifasAws = '';
             console.warn('Não foi possível carregar tarifas AWS:', erro.message);
-            let texto = document.querySelector('.premissas p');
-            if (texto) {
-                texto.textContent =
-                    'Não foi possível atualizar as tarifas. Os valores exibidos nos campos são referências. ' + 'Transferência de dados e câmbio permanecem ajustáveis.';
-            }
+            $('precoAwsStatus').textContent =
+                'Consulta de tarifas indisponível. Os valores no formulário são referências; confirme as tarifas antes de usar a projeção.';
+            atualizarResumoCenarioFinanceiro();
         }
     }
 
@@ -966,7 +1051,20 @@
         // Considera somente servidores que vieram do Gold.
         let servidores = obterServidoresGold();
         if (servidores.length === 0) {
-            lista.innerHTML = '<p>Aguardando histórico operacional.</p>';
+            if (estadoOperacional === 'sem-dados') {
+                $('decisionSummary').textContent =
+                    'Sem métricas completas no período: ainda não é possível recomendar investimentos.';
+                lista.innerHTML = '<p>Sem dados suficientes para identificar riscos ou recomendar investimentos neste período.</p>';
+            } else if (estadoOperacional === 'indisponivel') {
+                $('decisionSummary').textContent =
+                    'Histórico indisponível: as recomendações aguardam dados operacionais válidos.';
+                lista.innerHTML = '<p>Histórico operacional indisponível. Tente consultar o período novamente.</p>';
+            } else {
+                $('decisionSummary').textContent =
+                    'Aguardando análise do histórico operacional selecionado.';
+                lista.innerHTML = '<p>Consultando histórico operacional.</p>';
+            }
+            atualizarEstadoRelatorio();
             return;
         }
         let grupos = [
@@ -974,12 +1072,16 @@
                 titulo: 'Capacidade computacional',
                 componentes: ['CPU', 'RAM'],
                 chavePlano: 'CPU',
+                risco: 'Pressão de processamento ou memória pode reduzir a folga para picos de audiência; confirme a causa e a recorrência com a equipe técnica.',
+                alternativa: 'Investigar a distribuição de carga e comparar a configuração atual com a simulação de mais 1 nó.',
                 acao: 'Investigar os picos e avaliar se a redistribuição de carga é suficiente antes de simular uma expansão.'
             },
             {
                 titulo: 'Capacidade de armazenamento',
                 componentes: ['Disco'],
                 chavePlano: 'Disco',
+                risco: 'Ocupação elevada pode reduzir a capacidade disponível para gravações e arquivos.',
+                alternativa: 'Revisar retenção e crescimento previsto; comparar a configuração atual com mais 100 GB.',
                 acao: 'Analisar a ocupação e o crescimento do armazenamento antes de simular uma ampliação.'
             }
         ];
@@ -1012,14 +1114,14 @@
             let comparacao = comparacoesFinanceiras ? comparacoesFinanceiras[grupo.chavePlano] : null;
             let textoFinanceiro = mensagemComparacoesFinanceiras;
             if (comparacao) {
+                let sinalImpacto = comparacao.diferenca > 0 ? '+' : (comparacao.diferenca < 0 ? '−' : '');
                 textoFinanceiro =
-                    'Alternativa: ' + comparacao.descricao + '. ' +
                     'Custo do cenário selecionado: ' +
                     moedaReal(comparacao.custoAtual) + '/mês. ' +
                     'Custo com a alternativa: ' +
                     moedaReal(comparacao.custoNovo) + '/mês. ' +
-                    'Impacto mensal: +' +
-                    moedaReal(comparacao.diferenca) + '. ';
+                    'Impacto mensal: ' + sinalImpacto +
+                    moedaReal(Math.abs(comparacao.diferenca)) + '. ';
                 if (comparacao.orcamento <= 0) {
                     textoFinanceiro += 'Defina um orçamento para avaliar a viabilidade financeira.';
                 } else if (comparacao.saldo >= 0) {
@@ -1054,20 +1156,26 @@
 
                     </div>
 
+                    <span class="etiqueta-etapa">Evidência</span>
                     <p>
-                        <strong>Evidências do histórico:</strong>
-                        <br>
                         ${evidencias.join('<br>')}
                     </p>
 
+                    <span class="etiqueta-etapa">Risco a validar</span>
+                    <p>${grupo.risco}</p>
+
+                    <span class="etiqueta-etapa">Alternativa para comparar</span>
+                    <p>${grupo.alternativa}</p>
+
                     <div class="evidencia">
-                        <strong>Referência financeira:</strong>
+                        <strong>Impacto financeiro estimado:</strong>
                         <p>${escaparHtml(textoFinanceiro)}</p>
                     </div>
 
+                    <span class="etiqueta-etapa">Decisão sugerida</span>
                     <div class="recomendacao">
 
-                        <span>PRÓXIMA DECISÃO ›</span>
+                        <span>AVALIAR ›</span>
 
                         <span>${grupo.acao}</span>
 
@@ -1099,9 +1207,11 @@
         `;
         }
         if (quantidadeDecisoes === 0) {
+            $('decisionSummary').textContent =
+                'Nenhum alerta operacional identificado pelas métricas disponíveis neste período.';
             html = `
             <article class="cartao">
-                <h3>Sem investimentos prioritários identificados</h3>
+                <h3>Sem alertas operacionais neste período</h3>
                 <p>
                     As métricas analisadas não apresentaram
                     ultrapassagens dos limites considerados.
@@ -1110,13 +1220,22 @@
         `;
         }
         lista.innerHTML = html;
+        if (quantidadeDecisoes > 0) {
+            $('decisionSummary').textContent =
+                quantidadeDecisoes + ' frente(s) de investimento para avaliar com base nas evidências do período.';
+        }
+        atualizarEstadoRelatorio();
     }
 
     // PLANO DE AÇÃO
 
     function salvarPlano() {
         try {
-            localStorage.setItem('streamguard:demo:actions-v2', JSON.stringify(ESTADO.acoes));
+            let chave = chavePlanoGerencial();
+            if (!chave) {
+                return;
+            }
+            localStorage.setItem(chave, JSON.stringify(ESTADO.acoes));
         } catch (erro) {
             console.error('Não foi possível salvar o plano:', erro);
         }
@@ -1124,7 +1243,12 @@
 
     function carregarPlano() {
         try {
-            let texto = localStorage.getItem('streamguard:demo:actions-v2');
+            let chave = chavePlanoGerencial();
+            if (!chave) {
+                ESTADO.acoes = [];
+                return;
+            }
+            let texto = localStorage.getItem(chave);
             let dados = JSON.parse(texto || '[]');
             if (Array.isArray(dados)) {
                 for (let i = 0; i < dados.length; i++) {
@@ -1198,9 +1322,8 @@
     // ORÇAMENTO E PREVISÃO FINANCEIRA
 
     function atualizarPlanejamento() {
-        $('orcamentoPercentual').textContent = '—';
-        $('kpiBudget').textContent = $('orcamentoPercentual').textContent;
-        $('orcamentoSaldo').textContent = '—';
+        $('kpiBudget').textContent = '—';
+        $('kpiBudget').closest('.cartao-indicador').classList.remove('alerta-orcamento');
         $('orcamentoSituacao').textContent = 'Atualizando análise financeira...';
         $('orcamentoSituacao').style.color = 'var(--muted)';
         $('orcamentoProgresso').value = 0;
@@ -1230,7 +1353,6 @@
         }
         $('storageText').textContent = numeroFormatado(armazenamento) + ' GB';
         $('egressText').textContent = numeroFormatado(trafego) + ' TB/mês';
-        $('billingTotal').textContent = '—';
         $('billingUsd').textContent = 'Calculando valor em dólares...';
         $('billingBase').textContent = '—';
         $('billingDelta').textContent = '—';
@@ -1245,7 +1367,21 @@
         atualizarPlanejamento();
         $('kpiMain').textContent = '—';
         $('kpiMainNote').textContent = 'Atualizando análise do orçamento...';
+        atualizarResumoCenarioFinanceiro();
         agendarSimulacaoFinanceira();
+    }
+
+    function atualizarEstadoRelatorio() {
+        let botao = $('buttonRelatorio');
+        if (!botao) {
+            return;
+        }
+        let dadosOperacionaisProntos =
+            estadoOperacional === 'disponivel' && obterServidoresGold().length > 0;
+        let dadosFinanceirosProntos =
+            Boolean(ESTADO.custos && ESTADO.custos.api) &&
+            !simulacaoFinanceiraAtualizando;
+        botao.disabled = !(dadosOperacionaisProntos && dadosFinanceirosProntos);
     }
 
     // MENSAGENS E MODAIS
@@ -1306,11 +1442,11 @@
                 mostrarAba(botao.dataset.tab, true);
             }
         });
-        let atalho = document.querySelector('.aviso a[href="#decisoes"]');
-        if (atalho) {
-            atalho.addEventListener('click', function (evento) {
+        let atalhos = document.querySelectorAll('[data-aba-link]');
+        for (let i = 0; i < atalhos.length; i++) {
+            atalhos[i].addEventListener('click', function (evento) {
                 evento.preventDefault();
-                mostrarAba('decisoes', true);
+                mostrarAba(atalhos[i].dataset.abaLink, true);
             });
         }
         let parametros = new URLSearchParams(window.location.search);
@@ -1334,12 +1470,18 @@
 
     function prepararDadosRelatorio() {
         let financeiro = ESTADO.custos?.api;
-        if (!financeiro) {
+        if (simulacaoFinanceiraAtualizando || !financeiro) {
             throw new Error('Aguarde a conclusão da simulação financeira.');
+        }
+        if (estadoOperacional !== 'disponivel') {
+            throw new Error('Aguarde a conclusão da consulta operacional do período selecionado.');
         }
         let servidores = obterServidoresGold();
         if (servidores.length === 0) {
             throw new Error('Não há dados operacionais disponíveis para o período.');
+        }
+        if (!Array.isArray(financeiro.previsoes) || financeiro.previsoes.length !== 3) {
+            throw new Error('Aguarde a conclusão da projeção financeira.');
         }
         let servidoresAtencao = 0;
         for (let servidor of servidores) {
@@ -1354,7 +1496,25 @@
             previsoes.push({ mes: 'Mês ' + previsao.mes, custo: previsao.custo });
         }
         let recomendacoes = [];
-        for (let insight of financeiro.insights) {
+        let riscos = { CPU: false, RAM: false, Disco: false };
+        for (let servidor of servidores) {
+            for (let componente of Object.keys(riscos)) {
+                if (componenteComRisco(servidor, componente)) {
+                    riscos[componente] = true;
+                }
+            }
+        }
+        if (riscos.CPU) {
+            recomendacoes.push(REGRAS.CPU.acao);
+        }
+        if (riscos.RAM) {
+            recomendacoes.push(REGRAS.RAM.acao);
+        }
+        if (riscos.Disco) {
+            recomendacoes.push(REGRAS.Disco.acao);
+        }
+        let insights = Array.isArray(financeiro.insights) ? financeiro.insights : [];
+        for (let insight of insights) {
             recomendacoes.push(insight);
         }
         for (let acao of ESTADO.acoes) {
@@ -1367,7 +1527,8 @@
         }
         let dados = {
             dataGeracao: new Date().toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }),
-            cenario: 'Histórico operacional - ' + periodoGestor + ' | Projeção financeira',
+            cenario: 'Histórico operacional - ' + periodoGestor +
+                ' | Cenário financeiro simulado: ' + $('scenarioResumo').textContent,
             totalServidores: servidores.length,
             servidoresAtencao: servidoresAtencao,
             custoEstimado: financeiro.custoTotal,
@@ -1380,6 +1541,10 @@
 
     async function baixarRelatorio() {
         let botao = $('buttonRelatorio');
+        if (botao.disabled) {
+            mostrarToast('Aguarde os dados operacionais e financeiros do cenário selecionado.');
+            return;
+        }
         botao.disabled = true;
         botao.textContent = 'Gerando relatório...';
         try {
@@ -1407,8 +1572,8 @@
             console.error(erro);
             mostrarToast(erro.message);
         } finally {
-            botao.disabled = false;
             botao.textContent = 'Gerar relatório executivo';
+            atualizarEstadoRelatorio();
         }
     }
 
@@ -1491,26 +1656,12 @@
 
         for (let i = 0; i < camposPlanejamento.length; i++) {
             $(camposPlanejamento[i]).addEventListener('input', function () {
-                // Mantém compatibilidade com as configurações já salvas.
-                try {
-                    localStorage.setItem('streamguard_orcamento', $('orcamentoMensal').value);
-                    localStorage.setItem('streamguard_crescimento', $('crescimentoMensal').value);
-                } catch (erro) {
-                    console.error('Não foi possível salvar o planejamento:', erro);
-                }
                 salvarOrcamentoLocal();
                 atualizarBilling();
             });
         }
 
-        // IMPRESSÃO DA DASHBOARD
-
         $('buttonRelatorio').addEventListener('click', baixarRelatorio);
-
-        $('buttonPrint').addEventListener('click', function () {
-            mostrarToast('Na janela de impressão, escolha "Salvar como PDF".');
-            setTimeout(function () { window.print(); }, 200);
-        });
 
         // EXPLICAÇÃO DOS INDICADORES
 
@@ -1544,21 +1695,11 @@
 
     function carregarPlanejamento() {
         try {
-            let orcamento = localStorage.getItem('streamguard_orcamento');
-            let crescimento = localStorage.getItem('streamguard_crescimento');
-
-            if (orcamento !== null && Number.isFinite(Number(orcamento)) && Number(orcamento) >= 0) {
-                $('orcamentoMensal').value = orcamento;
+            let chave = chaveOrcamentoGerencial();
+            if (!chave) {
+                return;
             }
-
-            if (crescimento !== null && Number.isFinite(Number(crescimento)) &&
-                Number(crescimento) >= 0 && Number(crescimento) <= 100) {
-                $('crescimentoMensal').value = crescimento;
-            }
-
-            // Configuração financeira separada por empresa no navegador.
-
-            let texto = localStorage.getItem(chaveOrcamentoGerencial());
+            let texto = localStorage.getItem(chave);
 
             if (!texto) {
                 return;
@@ -1598,35 +1739,57 @@
 
     // CONSULTA DE HISTÓRICO GOLD POR PERÍODO
 
+    // Empresa escolhida no painel administrativo pelo perfil root.
+    function empresaSelecionadaRoot() {
+        try {
+            let salvo = JSON.parse(localStorage.getItem('streamguard:empresa-selecionada'));
+            let id = salvo && typeof salvo === 'object' ? Number(salvo.id) : Number(salvo);
+
+            return Number.isSafeInteger(id) && id > 0 ? id : null;
+        } catch (erro) {
+            return null;
+        }
+    }
+
     let periodoGestor = '24h';
     let requisicaoPeriodo = 0;
+
+    function marcarHistoricoIndisponivel(mensagem) {
+        estadoOperacional = 'indisponivel';
+        $('statusPeriodoGestor').textContent = mensagem;
+        atualizarIndicadoresOperacionais();
+    }
+
+    function atualizarIndicadoresOperacionais() {
+        atualizarResumo();
+        atualizarDecisoes();
+        atualizarEstadoRelatorio();
+    }
 
     async function carregarPeriodoGestor() {
         let requisicao = ++requisicaoPeriodo;
 
+        estadoOperacional = 'carregando';
         ESTADO.servidores = [];
-
-        atualizarResumo();
-        atualizarDecisoes();
-
-        // Oculta os controles demonstrativos.
-
-        $('cenario').disabled = true;
-        $('cenario').closest('.campo').style.display = 'none';
-
-        document.querySelector('#resumo .etiqueta-demo').textContent = 'CONSULTANDO HISTÓRICO OPERACIONAL';
-
         $('statusPeriodoGestor').textContent = 'Consultando histórico operacional de ' + periodoGestor + '...';
+        atualizarIndicadoresOperacionais();
 
         try {
-            let resposta = await fetch(
-                '/gestor/resumo?periodo=' + encodeURIComponent(periodoGestor) +
-                '&idUsuario=' + encodeURIComponent(sessionStorage.getItem('ID_USUARIO') || '') +
-                // root escolhe a empresa; os demais perfis o back já descobre pelo usuário
-                (window.SG && SG.perfil === 'root' && SG.empresa.codigo
-                    ? '&empresaId=' + encodeURIComponent(SG.empresa.codigo)
-                    : '')
-            );
+            let parametros =
+                'periodo=' + encodeURIComponent(periodoGestor) +
+                '&idUsuario=' + encodeURIComponent(sessionStorage.getItem('ID_USUARIO') || '');
+
+            // root escolhe a empresa no painel administrativo; os demais perfis
+            // têm a empresa descoberta pelo usuário no backend.
+            if (window.SG && SG.perfil === 'root') {
+                let empresaId = empresaSelecionadaRoot();
+
+                if (empresaId) {
+                    parametros += '&empresaId=' + encodeURIComponent(empresaId);
+                }
+            }
+
+            let resposta = await fetch('/gestor/resumo?' + parametros, { cache: 'no-store' });
 
             let dados = {};
 
@@ -1640,15 +1803,22 @@
                 return;
             }
 
+            if (resposta.status === 400) {
+                marcarHistoricoIndisponivel(
+                    dados.mensagem || 'Selecione uma empresa para consultar a dashboard.'
+                );
+                return;
+            }
+
             if (resposta.status === 401 || resposta.status === 403) {
-                $('statusPeriodoGestor').textContent =
-                    'Não foi possível acessar o histórico operacional. Verifique sua sessão de acesso.';
+                marcarHistoricoIndisponivel(
+                    'Não foi possível acessar o histórico operacional. Verifique sua sessão de acesso.'
+                );
                 return;
             }
 
             if (resposta.status === 404) {
-                $('statusPeriodoGestor').textContent =
-                    'Histórico operacional temporariamente indisponível.';
+                marcarHistoricoIndisponivel('Histórico operacional temporariamente indisponível.');
                 return;
             }
 
@@ -1665,40 +1835,11 @@
             let servidoresGold = prepararServidoresGold(dados.metricas || []);
 
             if (servidoresGold.length > 0) {
-                // Utiliza os servidores reais encontrados no Gold.
-
                 ESTADO.servidores = servidoresGold;
-
-                // Impede que o cenário demonstrativo altere os dados reais.
-
-                $('cenario').disabled = true;
-
-                // Oculta o seletor de cenários demonstrativos.
-
-                $('cenario').closest('.campo').style.display = 'none';
-
-                atualizarResumo();
-                atualizarDecisoes();
-
-                document.querySelector('#resumo .etiqueta-demo').textContent = 'INDICADORES OPERACIONAIS';
-
+                estadoOperacional = 'disponivel';
             } else {
-                // Não apresenta os indicadores demonstrativos como se fossem reais.
-
                 ESTADO.servidores = [];
-
-                $('cenario').disabled = true;
-
-                $('kpiRisk').textContent = '—';
-                $('kpiRiskNote').textContent = 'Sem dados no período';
-
-
-                $('noticeTitle').textContent = 'Sem dados operacionais';
-                $('noticeDesc').textContent = 'Não foram encontradas métricas completas neste período.';
-
-                $('decisionList').innerHTML = '<p>Não há dados suficientes para gerar recomendações.</p>';
-
-                document.querySelector('#resumo .etiqueta-demo').textContent = 'SEM DADOS OPERACIONAIS NO PERÍODO';
+                estadoOperacional = 'sem-dados';
             }
 
             $('statusPeriodoGestor').textContent =
@@ -1707,6 +1848,7 @@
                     : total + ' registros analisados em ' + periodoGestor +
                     '. Exibindo médias históricas de ' +
                     servidoresGold.length + ' servidores monitorados.';
+            atualizarIndicadoresOperacionais();
 
         } catch (erro) {
 
@@ -1714,7 +1856,7 @@
                 return;
             }
 
-            $('statusPeriodoGestor').textContent = 'Histórico indisponível: ' + erro.message;
+            marcarHistoricoIndisponivel('Histórico indisponível: ' + erro.message);
         }
     }
 

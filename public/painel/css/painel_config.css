@@ -803,3 +803,132 @@
     font-size: 0.85rem;
     color: rgba(255, 255, 255, 0.7);
 }
+
+/* Os limites pertencem ao servidor, independentemente da frequência de coleta. */
+.content-alertas {
+    height: auto;
+    min-height: 0;
+    flex: 1;
+}
+
+.alertas-intro h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.2rem;
+}
+
+.alertas-intro p,
+.alertas-estado {
+    margin: 0.4rem 0;
+    color: var(--texto-suave);
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+
+.alertas-filtros {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.alertas-filtros label,
+.alerta-campos label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    font-size: 0.85rem;
+}
+
+.alertas-filtros .select-sg,
+.alerta-campos .select-sg {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+.alertas-filtros input.select-sg,
+.alerta-campos input.select-sg {
+    background-image: none;
+    cursor: text;
+    padding-right: 0.9rem;
+}
+
+.lista-alertas {
+    display: grid;
+    gap: 1rem;
+    padding-bottom: 1rem;
+}
+
+.alerta-metrica {
+    padding: 1.25rem;
+    background: var(--painel);
+    border: 1px solid var(--borda);
+    border-radius: 0.5rem;
+}
+
+.alerta-metrica h3 {
+    margin: 0 0 0.4rem;
+    font-size: 1rem;
+}
+
+.alerta-metrica small,
+.alerta-previa {
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+    line-height: 1.6;
+}
+
+.alerta-previa {
+    margin: 0.75rem 0;
+}
+
+.alerta-campos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin: 1rem 0;
+    padding: 0;
+    border: 0;
+    min-width: 0;
+}
+
+.alerta-acoes {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.alerta-mensagem {
+    margin: 0.75rem 0 0;
+    min-height: 1.3em;
+    color: var(--verde);
+    font-size: 0.85rem;
+}
+
+.alerta-mensagem.is-erro,
+.alertas-estado.is-erro {
+    color: var(--vermelho);
+}
+
+.alerta-metrica.is-salvando {
+    opacity: 0.75;
+}
+
+@media (max-width: 800px) {
+    .abas {
+        gap: 0.75rem;
+        overflow-x: auto;
+        min-width: 0;
+    }
+
+    .abas button {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+
+    .alertas-filtros,
+    .alerta-campos {
+        grid-template-columns: 1fr;
+    }
+}

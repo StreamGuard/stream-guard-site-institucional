@@ -7,15 +7,52 @@ const buscaRam = document.getElementById("filtroServidorRam");
 const filtroServidor = document.getElementById("filtroServidor");
 const horarioUltimaMedicao = document.getElementById("horarioUltimaMedicao");
 
-function atualizarHorarioUltimaMedicao(metricas) {
+
+// Atualiza visualmente o preenchimento dos círculos de disponibilidade.
+function atualizarCirculoDisponibilidade(id, porcentagem, cor) {
+    var texto = document.getElementById(id);
+
+    if (!texto) return;
+
+    var circulo = texto.closest(".indicador-circular");
+
+    if (!circulo) return;
+
+    // Garante que o valor fique entre 0 e 100.
+    var valor = Math.max(0, Math.min(100, Number(porcentagem) || 0));
+
+    // Converte a porcentagem em graus.
+    var graus = valor * 3.6;
+
+    // Atualiza o preenchimento proporcional ao valor.
+    circulo.style.background = `conic-gradient(
+        ${cor} 0deg ${graus}deg,
+        var(--painel-2, #25263a) ${graus}deg 360deg
+    )`;
+}
+
+function atualizarHorarioUltimaMedicao(metricas, idSelecionado) {
     let ultimoHorario = null;
 
     for (let i = 0; i < metricas.length; i++) {
+        const linha = metricas[i];
+
+        // Se houver um servidor selecionado, ignora os demais.
+        if (
+            idSelecionado !== "" &&
+            String(linha.servidor_id) !== String(idSelecionado)
+        ) {
+            continue;
+        }
+
         const horario = new Date(
-            String(metricas[i].inicio_periodo).replace(" ", "T")
+            String(linha.inicio_periodo).replace(" ", "T")
         ).getTime();
 
-        if (Number.isFinite(horario) && (ultimoHorario === null || horario > ultimoHorario)) {
+        if (
+            Number.isFinite(horario) &&
+            (ultimoHorario === null || horario > ultimoHorario)
+        ) {
             ultimoHorario = horario;
         }
     }
@@ -25,7 +62,6 @@ function atualizarHorarioUltimaMedicao(metricas) {
         horarioUltimaMedicao.removeAttribute("datetime");
         return;
     }
-
     const data = new Date(ultimoHorario);
 
     horarioUltimaMedicao.dateTime = data.toISOString();
@@ -90,6 +126,17 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
                 ultimoHorario !== undefined &&
                 horario >= ultimoHorario - duracaoMs &&
                 horario <= ultimoHorario;
+        });
+    }
+
+    // Pontos que o gráfico histórico realmente desenha para o servidor e período.
+    function pontosDoGraficoHistorico(metricas, periodo, idSelecionado) {
+        return filtrarMetricasPorPeriodo(
+            metricas,
+            periodo,
+            idSelecionado
+        ).filter(function (linha) {
+            return ["USO_CPU", "USO_RAM", "USO_DISCO"].includes(linha.tipo);
         });
     }
 
@@ -171,6 +218,7 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
         // Guardam os servidores, horários e valores que serão usados no gráfico.
         var servidoresDoGrafico = [];
         var horarios = [];
+        var horariosVistos = new Set();
         var valoresPorChave = {};
 
         // Percorre as métricas recebidas do CSV.
@@ -220,7 +268,8 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
             }
 
             // Guarda cada horário uma única vez.
-            if (horarios.indexOf(linha.inicio_periodo) === -1) {
+            if (!horariosVistos.has(linha.inicio_periodo)) {
+                horariosVistos.add(linha.inicio_periodo);
                 horarios.push(linha.inicio_periodo);
             }
 
@@ -318,19 +367,17 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
         textoPeriodo.textContent = periodos[periodo].texto;
 
         if (metricasParaRanking.length > 0) {
-            var pontosDoPeriodo = filtrarMetricasPorPeriodo(
+            var pontosDoPeriodo = pontosDoGraficoHistorico(
                 metricasParaRanking,
                 periodo,
                 filtroServidor.value
-            ).filter(function (linha) {
-                return ["USO_CPU", "USO_RAM", "USO_DISCO"].includes(linha.tipo);
-            });
+            );
 
-            console.log("Pontos do histórico:", {
-                servidor: filtroServidor.value || "Todos",
-                periodo: periodo,
-                quantidade: pontosDoPeriodo.length
-            });
+            // O cabeçalho acompanha o último ponto do gráfico para o período escolhido.
+            atualizarHorarioUltimaMedicao(
+                pontosDoPeriodo,
+                filtroServidor.value
+            );
 
             atualizarGraficoHistorico(
                 pontosDoPeriodo,
@@ -463,6 +510,7 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
 
         var servidores = [];
         var horarios = [];
+        var horariosVistos = new Set();
         var valoresPorChave = {};
 
         // Coleta os servidores e horários das métricas de rede.
@@ -511,7 +559,8 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
             }
 
             // Guarda cada horário uma única vez.
-            if (horarios.indexOf(linha.inicio_periodo) === -1) {
+            if (!horariosVistos.has(linha.inicio_periodo)) {
+                horariosVistos.add(linha.inicio_periodo);
                 horarios.push(linha.inicio_periodo);
             }
 
@@ -567,13 +616,13 @@ if (canvasRankingRam && canvasHistogramaRam && buscaRam && canvasTrafegoRede) {
         graficoTrafegoRede.data.labels = horarios;
         graficoTrafegoRede.data.datasets = datasets;
         graficoTrafegoRede.resize();
-graficoTrafegoRede.update();
+        graficoTrafegoRede.update();
     }
     let metricasParaRanking = [];
     let metricasHistorico = [];
     let servidorHistorico = null;
 
-    function atualizarListaIncidentes() {
+    function atualizarListaIncidentes(metricasRecebidas) {
         var lista = document.getElementById("listaIncidentes");
         if (!lista) return;
 
@@ -584,7 +633,7 @@ graficoTrafegoRede.update();
             TAXA_RECEBIMENTO_REDE: "Rede (recebimento)"
         };
 
-        var metricas = filtrarMetricasPorPeriodo(
+        var metricas = metricasRecebidas || filtrarMetricasPorPeriodo(
             metricasParaRanking,
             periodoHistorico,
             filtroServidor.value
@@ -738,9 +787,7 @@ graficoTrafegoRede.update();
         var selecionado = filtroServidor.value;
         var idsServidores = [];
 
-        filtroServidor.replaceChildren(
-            new Option("Todos os servidores", "")
-        );
+        filtroServidor.replaceChildren();
 
         for (var i = 0; i < metricas.length; i++) {
             var linha = metricas[i];
@@ -762,7 +809,45 @@ graficoTrafegoRede.update();
         }
 
         filtroServidor.value =
-            idsServidores.indexOf(selecionado) !== -1 ? selecionado : "";
+            idsServidores.indexOf(selecionado) !== -1
+                ? selecionado
+                : (idsServidores.length > 0 ? idsServidores[0] : "");
+    }
+
+    function empresaSelecionadaRoot() {
+        let id = null;
+
+        try {
+            const salvo = JSON.parse(localStorage.getItem("streamguard:empresa-selecionada"));
+
+            // Formato atual: { id, nome }. Formato antigo: apenas o ID numérico.
+            id = salvo && typeof salvo === "object" ? Number(salvo.id) : Number(salvo);
+        } catch (erro) {
+            id = null;
+        }
+
+        // O shell calcula o código a partir da empresa selecionada ou da sessão.
+        if (!Number.isSafeInteger(id) || id <= 0) {
+            id = Number(window.SG && SG.empresa && SG.empresa.codigo);
+        }
+
+        return Number.isSafeInteger(id) && id > 0 ? id : null;
+    }
+
+    function mostrarSemDados(mensagem) {
+        horarioUltimaMedicao.textContent = mensagem;
+        horarioUltimaMedicao.removeAttribute("datetime");
+
+        const lista = document.getElementById("listaIncidentes");
+
+        if (!lista) return;
+
+        lista.replaceChildren();
+
+        const item = document.createElement("li");
+        item.className = "item-incidente";
+        item.textContent = mensagem;
+        lista.appendChild(item);
     }
 
     // a rota recebe o usuário (e a empresa escolhida, quando é o root) pra filtrar pela empresa logada
@@ -772,8 +857,10 @@ graficoTrafegoRede.update();
 
         if (usuarioId > 0) parametros.set("usuarioId", usuarioId);
 
-        if (window.SG && SG.perfil === "root" && SG.empresa.codigo) {
-            parametros.set("empresaId", SG.empresa.codigo);
+        // o root escolhe a empresa no painel admin; ela fica salva no localStorage
+        if (window.SG && SG.perfil === "root") {
+            const empresaId = empresaSelecionadaRoot();
+            if (empresaId) parametros.set("empresaId", empresaId);
         }
 
         const texto = parametros.toString();
@@ -781,38 +868,48 @@ graficoTrafegoRede.update();
     }
 
     // busco os dados na minha rota
-    fetch(urlDashboardAnalista())
+    fetch(urlDashboardAnalista(), { cache: "no-store" })
         .then(function (resposta) {
             if (!resposta.ok) {
-                throw new Error("Não foi possível buscar os dados.");
+                // Aproveito a mensagem do controller para indicar o motivo real da falha.
+                return resposta.json()
+                    .catch(function () {
+                        return {};
+                    })
+                    .then(function (corpo) {
+                        throw new Error(
+                            corpo.erro || corpo.mensagem || "Não foi possível buscar os dados."
+                        );
+                    });
             }
+
             return resposta.json();
         })
         .then(function (dados) {
-            if (dados.metricas.length === 0) {
-                throw new Error("O CSV não tem métricas.");
+            // mostra no topo a empresa de onde vieram os dados
+            if (dados.empresa && window.SG) SG.definirEmpresaNoTopo(dados.empresa.nome);
+
+            if (!Array.isArray(dados.metricas) || dados.metricas.length === 0) {
+                mostrarSemDados("Sem dados de monitoramento para esta empresa.");
+                return;
             }
 
-            console.log(dados)
             metricasParaRanking = dados.metricas;
-            atualizarHorarioUltimaMedicao(dados.metricas);
-
-            var idsRecebidos = [];
-
-            for (var i = 0; i < dados.metricas.length; i++) {
-                var id = String(dados.metricas[i].servidor_id);
-
-                if (idsRecebidos.indexOf(id) === -1) {
-                    idsRecebidos.push(id);
-                }
-            }
-
-            console.log("IDs de servidor recebidos:", idsRecebidos);
-
 
             atualizarOpcoesServidores(dados.metricas);
 
+            atualizarHorarioUltimaMedicao(
+                pontosDoGraficoHistorico(
+                    dados.metricas,
+                    periodoHistorico,
+                    filtroServidor.value
+                ),
+                filtroServidor.value
+            );
+
             function atualizarHistogramaPorServidor() {
+
+                
                 var idSelecionado = filtroServidor.value;
                 metricasHistograma = [];
 
@@ -827,15 +924,23 @@ graficoTrafegoRede.update();
                         metricasHistograma.push(linha);
                     }
                 }
-
-                histogramaRam.options.scales.x.title.text =
-                    "Uso de " + componenteHistograma.toUpperCase();
-
                 atualizarHistogramaRam();
+                
             }
 
             // Recalcula o histograma quando a seleção de servidor mudar.
             filtroServidor.addEventListener("change", function () {
+                // Atualiza o horário primeiro, com os mesmos pontos do gráfico,
+                // para ele refletir a seleção mesmo se algum gráfico falhar.
+                atualizarHorarioUltimaMedicao(
+                    pontosDoGraficoHistorico(
+                        dados.metricas,
+                        periodoHistorico,
+                        filtroServidor.value
+                    ),
+                    filtroServidor.value
+                );
+
                 atualizarHistogramaPorServidor();
                 atualizarGraficosPorServidor();
             });
@@ -890,42 +995,21 @@ graficoTrafegoRede.update();
             function atualizarGraficosPorServidor() {
                 var servidorSelecionado = filtroServidor.value;
 
-                var historicoJanela =
-                    filtrarMetricasPorPeriodo(
-                        dados.metricas,
-                        periodoHistorico,
-                        servidorSelecionado
-                    );
+                // Calcula as duas janelas uma única vez e reaproveita nos gráficos.
+                var historicoJanela = filtrarMetricasPorPeriodo(
+                    dados.metricas,
+                    periodoHistorico,
+                    servidorSelecionado
+                );
+                var redeJanela = filtrarMetricasPorPeriodo(
+                    dados.metricas,
+                    periodoTrafegoRede,
+                    servidorSelecionado
+                );
 
-                var redeJanela =
-                    filtrarMetricasPorPeriodo(
-                        dados.metricas,
-                        periodoTrafegoRede,
-                        servidorSelecionado
-                    );
-                function pertenceAoServidorSelecionado(linha) {
-                    return servidorSelecionado === "" ||
-                        String(linha.servidor_id) === servidorSelecionado;
-                }
-
-                console.log("Diagnóstico dos gráficos:", {
-                    servidor: servidorSelecionado || "Todos",
-                    periodo: periodoHistorico,
-                    totalMetricasNaJanela: historicoJanela.length,
-
-                    historicoCPU_RAM_Disco: historicoJanela.filter(function (linha) {
-                        return pertenceAoServidorSelecionado(linha) &&
-                            ["USO_CPU", "USO_RAM", "USO_DISCO"].includes(linha.tipo);
-                    }).length,
-
-                    trafegoRede: redeJanela.filter(function (linha) {
-                        return pertenceAoServidorSelecionado(linha) &&
-                            ["TAXA_ENVIO_REDE", "TAXA_RECEBIMENTO_REDE"].includes(linha.tipo);
-                    }).length,
-
-                    exemploDeHorario: dados.metricas.length
-                        ? dados.metricas[0].inicio_periodo
-                        : "sem métricas"
+                // Pontos usados pelo gráfico histórico.
+                var pontosHistorico = historicoJanela.filter(function (linha) {
+                    return ["USO_CPU", "USO_RAM", "USO_DISCO"].includes(linha.tipo);
                 });
 
                 servidorHistorico = servidorSelecionado;
@@ -946,6 +1030,9 @@ graficoTrafegoRede.update();
                 var ultimoHorarioRam = null;
                 var ultimoDisco = null;
                 var ultimaRede = null;
+                var ultimoHorarioCpu = null;
+                var ultimoHorarioDisco = null;
+                var ultimoHorarioRede = null;
 
                 // Capacidade da rede usada para calcular a porcentagem
                 var capacidadeRedeMbps = 1000;
@@ -967,7 +1054,6 @@ graficoTrafegoRede.update();
                     if (linha.tipo === "USO_CPU") {
                         var valorCpu = Number(linha.media_amostral);
                         valoresCpu.push(valorCpu);
-                        ultimoCpu = valorCpu;
 
                         horariosReais.push(
                             linha.inicio_periodo.substring(8, 10) + "/" +
@@ -975,10 +1061,21 @@ graficoTrafegoRede.update();
                             linha.inicio_periodo.substring(11, 16)
                         );
 
-                        var usoCpu = Math.round(ultimoCpu);
-                        var cpuLivre = 100 - usoCpu;
-                        document.getElementById("valorLivreCpu").textContent = cpuLivre + "%";
-                        document.getElementById("textoLivreCpu").textContent = cpuLivre + "% livres, com uso de " + usoCpu + "%.";
+                        // Os CSVs são concatenados fora de ordem cronológica.
+                        // O KPI deve usar a medição mais recente pelo horário.
+                        if (
+                            ultimoHorarioCpu === null ||
+                            linha.inicio_periodo > ultimoHorarioCpu
+                        ) {
+                            ultimoHorarioCpu = linha.inicio_periodo;
+                            ultimoCpu = valorCpu;
+
+                            var usoCpu = Math.round(ultimoCpu);
+                            var cpuLivre = 100 - usoCpu;
+                            document.getElementById("valorLivreCpu").textContent = cpuLivre + "%";
+                            document.getElementById("textoLivreCpu").textContent = cpuLivre + "% livres, com uso de " + usoCpu + "%.";
+                            atualizarCirculoDisponibilidade("valorLivreCpu", cpuLivre, "#2de2c0");
+                        }
 
                     } else if (linha.tipo === "USO_RAM") {
                         var valorRam = Number(linha.media_amostral);
@@ -996,15 +1093,25 @@ graficoTrafegoRede.update();
                             document.getElementById("valorLivreRam").textContent = ramLivre + "%";
                             document.getElementById("textoLivreRam").textContent =
                                 ramLivre + "% livres, com uso de " + usoRam + "%.";
+                            atualizarCirculoDisponibilidade("valorLivreRam", ramLivre, "#2de2c0");
                         }
                     } else if (linha.tipo === "USO_DISCO") {
                         var valorDisco = Number(linha.media_amostral);
                         valoresDisco.push(valorDisco);
-                        ultimoDisco = valorDisco;
-                        var usoDisco = Math.round(ultimoDisco);
-                        var discoLivre = 100 - usoDisco;
-                        document.getElementById("valorLivreDisco").textContent = discoLivre + "%";
-                        document.getElementById("textoLivreDisco").textContent = discoLivre + "% livres, com uso de " + usoDisco + "%.";
+
+                        if (
+                            ultimoHorarioDisco === null ||
+                            linha.inicio_periodo > ultimoHorarioDisco
+                        ) {
+                            ultimoHorarioDisco = linha.inicio_periodo;
+                            ultimoDisco = valorDisco;
+
+                            var usoDisco = Math.round(ultimoDisco);
+                            var discoLivre = 100 - usoDisco;
+                            document.getElementById("valorLivreDisco").textContent = discoLivre + "%";
+                            document.getElementById("textoLivreDisco").textContent = discoLivre + "% livres, com uso de " + usoDisco + "%.";
+                            atualizarCirculoDisponibilidade("valorLivreDisco", discoLivre, "#2de2c0");
+                        }
 
                     } else if (linha.tipo === "TAXA_RECEBIMENTO_REDE") {
                         var bytesPorSegundo = Number(linha.media_amostral);
@@ -1013,11 +1120,19 @@ graficoTrafegoRede.update();
                             // e multiplico por 100 para obter a porcentagem.
                             (bytesPorSegundo * 8 / (capacidadeRedeMbps * 1000000)) * 100;
 
-                        ultimaRede = percentualRede;
-                        var usoRede = Math.round(ultimaRede);
-                        var redeLivre = 100 - usoRede;
-                        document.getElementById("valorLivreRede").textContent = redeLivre + "%";
-                        document.getElementById("textoLivreRede").textContent = redeLivre + "% livres, com uso de " + usoRede + "%.";
+                        if (
+                            ultimoHorarioRede === null ||
+                            linha.inicio_periodo > ultimoHorarioRede
+                        ) {
+                            ultimoHorarioRede = linha.inicio_periodo;
+                            ultimaRede = percentualRede;
+
+                            var usoRede = Math.round(ultimaRede);
+                            var redeLivre = 100 - usoRede;
+                            document.getElementById("valorLivreRede").textContent = redeLivre + "%";
+                            document.getElementById("textoLivreRede").textContent = redeLivre + "% livres, com uso de " + usoRede + "%.";
+                            atualizarCirculoDisponibilidade("valorLivreRede", redeLivre, "#2de2c0");
+                        }
 
 
                         // horario é o inicio_periodo da minha medição uso como ponto de uniao entre meus dois valores ou seja 
@@ -1033,6 +1148,8 @@ graficoTrafegoRede.update();
                     ultimaRam = calcularMediaUltima("USO_RAM");
                     ultimoDisco = calcularMediaUltima("USO_DISCO");
 
+
+
                     // Converto a média da rede para percentual de uma capacidade de 1 Gbit/s.
                     var mediaRede = calcularMediaUltima("TAXA_RECEBIMENTO_REDE");
                     ultimaRede = mediaRede === null
@@ -1045,6 +1162,7 @@ graficoTrafegoRede.update();
                         document.getElementById("valorLivreCpu").textContent = cpuLivre + "%";
                         document.getElementById("textoLivreCpu").textContent =
                             cpuLivre + "% livres, com uso de " + Math.round(ultimoCpu) + "%.";
+                        atualizarCirculoDisponibilidade("valorLivreCpu", cpuLivre, "#2de2c0");
                     }
 
                     if (ultimaRam !== null) {
@@ -1052,6 +1170,7 @@ graficoTrafegoRede.update();
                         document.getElementById("valorLivreRam").textContent = ramLivre + "%";
                         document.getElementById("textoLivreRam").textContent =
                             ramLivre + "% livres, com uso de " + Math.round(ultimaRam) + "%.";
+                        atualizarCirculoDisponibilidade("valorLivreRam", ramLivre, "#2de2c0");
                     }
 
                     if (ultimoDisco !== null) {
@@ -1059,6 +1178,7 @@ graficoTrafegoRede.update();
                         document.getElementById("valorLivreDisco").textContent = discoLivre + "%";
                         document.getElementById("textoLivreDisco").textContent =
                             discoLivre + "% livres, com uso de " + Math.round(ultimoDisco) + "%.";
+                        atualizarCirculoDisponibilidade("valorLivreDisco", discoLivre, "#2de2c0");
                     }
 
                     if (ultimaRede !== null) {
@@ -1066,16 +1186,12 @@ graficoTrafegoRede.update();
                         document.getElementById("valorLivreRede").textContent = redeLivre + "%";
                         document.getElementById("textoLivreRede").textContent =
                             redeLivre + "% livres, com uso de " + Math.round(ultimaRede) + "%.";
+                        atualizarCirculoDisponibilidade("valorLivreRede", redeLivre, "#2de2c0");
+
+
                     }
                 }
-                atualizarGraficoTrafego(
-                    filtrarMetricasPorPeriodo(
-                        dados.metricas,
-                        periodoTrafegoRede,
-                        servidorSelecionado
-                    ),
-                    servidorSelecionado
-                );
+                atualizarGraficoTrafego(redeJanela, servidorSelecionado);
 
 
                 function atualizarStatus(nome, valor) {
@@ -1139,15 +1255,8 @@ graficoTrafegoRede.update();
                 }
 
 
-                atualizarGraficoHistorico(
-                    filtrarMetricasPorPeriodo(
-                        dados.metricas,
-                        periodoHistorico,
-                        servidorSelecionado
-                    ),
-                    servidorSelecionado
-                );
-                atualizarListaIncidentes();
+                atualizarGraficoHistorico(pontosHistorico, servidorSelecionado);
+                atualizarListaIncidentes(historicoJanela);
             }
             atualizarGraficosPorServidor();
             atualizarRanking();
@@ -1185,7 +1294,15 @@ graficoTrafegoRede.update();
                     metricasParaRanking = dadosAtualizados.metricas;
 
                     atualizarOpcoesServidores(dadosAtualizados.metricas);
-                    atualizarHorarioUltimaMedicao(dadosAtualizados.metricas);
+
+                    atualizarHorarioUltimaMedicao(
+                        pontosDoGraficoHistorico(
+                            dadosAtualizados.metricas,
+                            periodoHistorico,
+                            filtroServidor.value
+                        ),
+                        filtroServidor.value
+                    );
 
                     // Redesenha os componentes...
 
@@ -1203,6 +1320,7 @@ graficoTrafegoRede.update();
 
         .catch(function (erro) {
             console.error("Erro ao carregar métricas:", erro);
+            mostrarSemDados("Erro ao carregar os dados: " + erro.message);
         });
 
 
@@ -1294,7 +1412,9 @@ graficoTrafegoRede.update();
         }
     });
 
-    function atualizarHistogramaRam() {
+       function atualizarHistogramaRam() {
+        histogramaRam.options.scales.x.title.text =
+            "Uso de " + componenteHistograma.toUpperCase();
         const valores = [];
 
         const tipos = {

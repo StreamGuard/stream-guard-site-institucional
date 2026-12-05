@@ -54,6 +54,10 @@ router.put("/metricas/salvar-todas", function (req, res) {
     configController.salvarTodasMetricas(req, res);
 });
 
+router.put("/metricas/:idConfiguracao/limites", function (req, res) {
+    configController.configurarLimites(req, res);
+});
+
 router.put("/metricas/:idConfiguracao/limite-rede", function (req, res) {
     configController.configurarLimitePerdaPacotes(req, res);
 });

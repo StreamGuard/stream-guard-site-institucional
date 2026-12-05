@@ -161,7 +161,7 @@ function identificarComponente(texto) {
 
     if (t.includes("cpu")) return "CPU";
     if (t.includes("ram") || t.includes("memória") || t.includes("memoria")) return "RAM";
-    if (t.includes("disco")) return "Disco";
+    if (t.includes("disco") || t.includes("armazenamento")) return "Disco";
     if (t.includes("rede")) return "Rede";
 
     return "Outros";
@@ -190,19 +190,135 @@ function acharRotulo(rotulos, prefixo) {
     }) || null;
 }
 
+// Normaliza nomes para comparar empresa sem depender de acentos, maiúsculas ou pontuação.
+function normalizarNome(texto) {
+    return String(texto || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, " ")
+        .trim();
+}
+
+// Lê a empresa da descrição. Os chamados atuais usam dois formatos:
+// "Empresa: 1 Servidor: 5 ..." e "Empresa: Tech Stream Ltda. Servidor: ...".
+function extrairEmpresaDaDescricao(descricao) {
+    var linha = /empresa\s*:\s*([^\n\r]+)/i.exec(descricao || "");
+
+    if (!linha) {
+        return { id: null, nome: null };
+    }
+
+    var trecho = linha[1].split(
+        /\s+(?:servidor|componente|m[eé]trica|valor|limite|hor[aá]rio|ocorr[eê]ncia)\s*:/i
+    )[0];
+
+    var valor = trecho.trim().replace(/[.;,]+$/, "").trim();
+
+    if (!valor) {
+        return { id: null, nome: null };
+    }
+
+    if (/^\d+$/.test(valor)) {
+        return { id: Number(valor), nome: null };
+    }
+
+    return { id: null, nome: valor };
+}
+
+// Confere se o chamado pertence à empresa consultada.
+// Aceita label emp-* (novos chamados) e o campo "Empresa:" da descrição (chamados antigos).
+function empresaDoAlerta(alerta, filtros) {
+    if (!filtros.empresa && !filtros.empresaId && !filtros.empresaNome) {
+        return true;
+    }
+
+    var alvoRotulo = filtros.empresa || "";
+    var alvoId = Number(filtros.empresaId);
+    var alvoNome = normalizarNome(
+        filtros.empresaNome ||
+        (filtros.empresa ? nomeDoRotulo(filtros.empresa, "emp-") : "")
+    );
+
+    if (alvoRotulo && alerta.empresaRotulo === alvoRotulo) {
+        return true;
+    }
+
+    if (Number.isSafeInteger(alvoId) && alvoId > 0 && Number(alerta.empresaId) === alvoId) {
+        return true;
+    }
+
+    if (alvoNome && normalizarNome(alerta.empresaNome) === alvoNome) {
+        return true;
+    }
+
+    return false;
+}
+
 // Plano B quando o chamado ainda não tem labels.
 // Exemplo de título: "[ATENÇÃO] Servidor 1 - CPU em 83,74%"
+// Formato atual do ETL: "[CRÍTICO] StreamGuard servidor 13 USO_CPU: 95 %"
 function extrairDadosDoTitulo(titulo) {
     var partes = /^\[[^\]]+\]\s*(.+?)\s+[-–—]\s+(.+?)\s+em\s+([\d.,]+)/i.exec(titulo || "");
 
-    if (!partes) {
-        return { servidor: null, componente: null, medido: null };
+    if (partes) {
+        return {
+            servidor: partes[1].trim(),
+            componente: identificarComponente(partes[2]),
+            medido: converterNumero(partes[3])
+        };
+    }
+
+    var atual = /streamguard\s+servidor\s+(\S+)\s+(\S+?)\s*:\s*([\d.,]+)/i.exec(titulo || "");
+
+    if (atual) {
+        var nome = /^\d+$/.test(atual[1]) ? "Servidor " + atual[1] : atual[1];
+
+        return {
+            servidor: nome,
+            componente: identificarComponente(atual[2]),
+            medido: converterNumero(atual[3])
+        };
+    }
+
+    return { servidor: null, componente: null, medido: null };
+}
+
+// Lê servidor e componente da descrição. Formatos atuais:
+// "Servidor: 13 (srv-nexoplay-02)" e "Componente: CPU".
+// Formato antigo: "Servidor: anderson (ID 2). Métrica: USO_DISCO..."
+function extrairDadosDaDescricao(descricao) {
+    var texto = descricao || "";
+    var linhaServidor = /servidor\s*:\s*([^\n\r]+)/i.exec(texto);
+    var linhaComponente = /componente\s*:\s*([^\n\r]+)/i.exec(texto);
+    var linhaMetrica = /m[eé]trica\s*:\s*([^\n\r]+)/i.exec(texto);
+
+    var servidor = null;
+
+    if (linhaServidor) {
+        var valor = linhaServidor[1].trim();
+        var parenteses = /\(([^)]+)\)/.exec(valor);
+        var base = valor.split("(")[0].replace(/[.;,]+$/, "").trim();
+        var entreParenteses = parenteses ? parenteses[1].trim() : "";
+
+        if (entreParenteses && !/^id\b/i.test(entreParenteses)) {
+            servidor = entreParenteses;
+        } else if (base) {
+            servidor = /^\d+$/.test(base) ? "Servidor " + base : base;
+        }
+    }
+
+    var componente = null;
+
+    if (linhaComponente) {
+        componente = identificarComponente(linhaComponente[1]);
+    } else if (linhaMetrica) {
+        componente = identificarComponente(linhaMetrica[1]);
     }
 
     return {
-        servidor: partes[1].trim(),
-        componente: identificarComponente(partes[2]),
-        medido: converterNumero(partes[3])
+        servidor: servidor,
+        componente: componente === "Outros" ? null : componente
     };
 }
 
@@ -212,10 +328,13 @@ function converterNumero(texto) {
     return isNaN(numero) ? null : numero;
 }
 
-// Lê "medido=98.2 limite=85" gravado na descrição pelo Java
+// Lê o valor medido e o limite gravados na descrição. Aceita tanto o formato
+// "medido=98.2 limite=85" quanto "Valor: 95" e "Limite MAXIMO: 90".
 function extrairMedidoELimite(descricao) {
-    var medido = /medido\s*=\s*([\d.,]+)/i.exec(descricao || "");
-    var limite = /limite\s*=\s*([\d.,]+)/i.exec(descricao || "");
+    var texto = descricao || "";
+    var medido = /medido\s*=\s*([\d.,]+)/i.exec(texto) ||
+        /valor\s*[:=]\s*([\d.,]+)/i.exec(texto);
+    var limite = /limite[^:\n=]*\s*[:=]\s*([\d.,]+)/i.exec(texto);
 
     return {
         medido: medido ? converterNumero(medido[1]) : null,
@@ -232,7 +351,9 @@ function formatarAlerta(issue) {
 
     var descricao = converterDescricao(campos.description);
     var doTitulo = extrairDadosDoTitulo(campos.summary);
+    var daDescricao = extrairDadosDaDescricao(descricao);
     var medidos = extrairMedidoELimite(descricao);
+    var empresaDaDescricao = extrairEmpresaDaDescricao(descricao);
 
     var rotuloServidor = acharRotulo(rotulos, "srv-");
     var rotuloEmpresa = acharRotulo(rotulos, "emp-");
@@ -240,7 +361,7 @@ function formatarAlerta(issue) {
 
     var servidor = rotuloServidor
         ? nomeDoRotulo(rotuloServidor, "srv-")
-        : doTitulo.servidor;
+        : (daDescricao.servidor || doTitulo.servidor);
 
     return {
         id: issue.id,
@@ -264,10 +385,15 @@ function formatarAlerta(issue) {
         etiquetas: rotulos,
         servidor: servidor,
         servidorChave: rotuloServidor || (servidor ? "srv-" + slug(servidor) : null),
-        empresa: rotuloEmpresa ? nomeDoRotulo(rotuloEmpresa, "emp-") : null,
+        empresa: rotuloEmpresa
+            ? nomeDoRotulo(rotuloEmpresa, "emp-")
+            : (empresaDaDescricao.nome || (empresaDaDescricao.id ? "Empresa " + empresaDaDescricao.id : null)),
+        empresaRotulo: rotuloEmpresa,
+        empresaNome: rotuloEmpresa ? nomeDoRotulo(rotuloEmpresa, "emp-") : empresaDaDescricao.nome,
+        empresaId: empresaDaDescricao.id,
         componente: rotuloComponente
             ? identificarComponente(rotuloComponente)
-            : doTitulo.componente,
+            : (daDescricao.componente || doTitulo.componente),
         medido: medidos.medido !== null ? medidos.medido : doTitulo.medido,
         limite: medidos.limite,
         hora: campos.created || null,
@@ -377,12 +503,9 @@ async function obterDashboard(chavePeriodo, filtros) {
     // Quantas horas para trás o Jira precisa buscar (período atual + anterior)
     var horasBusca = Math.ceil((agora - inicioAnterior) / HORA) + 1;
 
-    // Base da consulta: projeto + empresa do usuário (label emp-*)
+    // Base da consulta: apenas o projeto. A empresa é filtrada em JS para aceitar
+    // chamados antigos sem label emp-* e chamados novos com esse label.
     var base = 'project = "' + projeto + '"';
-
-    if (filtros.empresa) {
-        base += ' AND labels = "' + filtros.empresa + '"';
-    }
 
     // 3 consultas: criados (período atual + anterior), abertos agora e resolvidos
     var resultados = await Promise.all([
@@ -391,9 +514,13 @@ async function obterDashboard(chavePeriodo, filtros) {
         buscarIssues(base + " AND resolved >= -" + horasBusca + "h ORDER BY resolved DESC", 30)
     ]);
 
-    var criadosTodos = resultados[0].map(formatarAlerta);
-    var abertosTodos = resultados[1].map(formatarAlerta);
-    var resolvidosTodos = resultados[2].map(formatarAlerta);
+    function doEmpresa(alerta) {
+        return empresaDoAlerta(alerta, filtros);
+    }
+
+    var criadosTodos = resultados[0].map(formatarAlerta).filter(doEmpresa);
+    var abertosTodos = resultados[1].map(formatarAlerta).filter(doEmpresa);
+    var resolvidosTodos = resultados[2].map(formatarAlerta).filter(doEmpresa);
 
     // Lista do seletor de servidor (antes de filtrar)
     var vistos = {};
@@ -643,15 +770,17 @@ async function obterDashboard(chavePeriodo, filtros) {
         return alerta.categoriaStatus === "done";
     }));
 
-    var empresaDoJira = null;
+    var empresaDoJira = filtros.empresaNome || null;
 
-    criadosTodos.concat(abertosTodos, resolvidosTodos).some(function (alerta) {
-        if (alerta.empresa) {
-            empresaDoJira = alerta.empresa;
-            return true;
-        }
-        return false;
-    });
+    if (!empresaDoJira) {
+        criadosTodos.concat(abertosTodos, resolvidosTodos).some(function (alerta) {
+            if (alerta.empresa) {
+                empresaDoJira = alerta.empresa;
+                return true;
+            }
+            return false;
+        });
+    }
 
     if (!empresaDoJira && filtros.empresa) {
         empresaDoJira = nomeDoRotulo(filtros.empresa, "emp-");
