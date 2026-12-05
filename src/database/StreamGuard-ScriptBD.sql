@@ -146,7 +146,7 @@ INSERT IGNORE INTO equipamentos
 (id_equipamentos, hostname, codigo_agente, sistema_operacional, versao_so,
  arquitetura, tipo, ip, status, dt_atualizacao, fk_empresa)
 VALUES
-(2, 'anderson', 'AGENTE_060f317bc02146b48b093ee504da4678', 'Linux', 'Ubuntu', 'x86_64', NULL, NULL, NULL, NULL, 1),
+(2, 'srv-techstream-02', 'AGENTE_060f317bc02146b48b093ee504da4678', 'Linux', 'Ubuntu', 'x86_64', NULL, NULL, NULL, NULL, 1),
 (3, 'stream-edge-br-03', 'AGENTE_35e0b7a56ee9461bb9748f17e8bf0a74', 'Linux', 'Ubuntu', 'x86_64', NULL, NULL, NULL, NULL, 1),
 (4, 'stream-edge-br-04', 'AGENTE_9e8311daf7b145438eb6ec22395b80e1', 'Linux', 'Ubuntu', 'x86_64', NULL, NULL, NULL, NULL, 1),
 (5, 'stream-edge-br-05', 'AGENTE_62b7bc998cd24170b378d3e8ef40eca1', 'Linux', 'Ubuntu', 'x86_64', NULL, NULL, NULL, NULL, 1);
@@ -234,6 +234,9 @@ VALUES
 (13, 'srv-nexoplay-02', 'AGENTE-0013', 'Debian', '12', 'x86_64', 'Servidor', '10.0.7.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 7),
 (14, 'srv-alphastream-01', 'AGENTE-0014', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.8.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 8),
 (15, 'srv-alphastream-02', 'AGENTE-0015', 'Debian', '12', 'x86_64', 'Servidor', '10.0.8.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 8),
+(32, 'srv-alphastream-03', 'AGENTE-0028', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.8.13', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 8),
+(36, 'srv-alphastream-04', 'AGENTE-0036', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.8.14', 'Ativo', NOW(), 8),
+(37, 'srv-alphastream-05', 'AGENTE-0037', 'Debian', '12', 'x86_64', 'Servidor', '10.0.8.15', 'Ativo', NOW(), 8),
 (16, 'srv-ondamedia-01', 'AGENTE-0016', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.9.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 9),
 (17, 'srv-ondamedia-02', 'AGENTE-0017', 'Debian', '12', 'x86_64', 'Servidor', '10.0.9.12', 'Ativo', DATE_SUB(NOW(), INTERVAL 5 DAY), 9),
 (18, 'srv-visionplay-01', 'AGENTE-0018', 'Ubuntu', '22.04', 'x86_64', 'Servidor', '10.0.10.11', 'Ativo', DATE_SUB(NOW(), INTERVAL 1 HOUR), 10),

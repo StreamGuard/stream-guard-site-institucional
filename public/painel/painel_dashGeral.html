@@ -20,15 +20,14 @@
                 <div class="topo-direita" data-shell="topo-direita"></div>
             </header>
             <main class="principal">
-                <div class="barra-visoes">
-                    <nav class="troca-visao" aria-label="Visões da dashboard">
-                        <button id="abrirMonitoramento" type="button" aria-pressed="true" aria-controls="monitoramentoAtual">Monitoramento</button>
-                        <button id="abrirPerfil" type="button" aria-pressed="false" aria-controls="perfilUtilizacao">Desempenho</button>
-                        <button id="abrirRede" type="button" aria-pressed="false" aria-controls="monitoramentoRede">Rede</button>
-                    </nav>
+                <div class="barra-contexto">
                     <div class="contexto-compacto">
                         <span id="escopo" aria-live="polite"></span>
-                        <button id="expandirPainel" type="button" aria-pressed="false">Modo telão</button>
+                        <button id="expandirPainel" type="button" aria-pressed="false" aria-label="Entrar em tela cheia" title="Entrar em tela cheia">
+                            <span id="rotuloTelaCheia">Tela cheia</span>
+                            <svg class="icone-expandir" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg>
+                            <svg class="icone-recolher" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h5V3m8 0v5h5M8 21v-5H3m18 0h-5v5"/></svg>
+                        </button>
                     </div>
                 </div>
                 <div id="resumoOperacional" class="resumo-operacional" aria-live="polite"></div>
@@ -38,20 +37,25 @@
                         <div>
                             <h3>Saúde dos servidores</h3>
                         </div>
-                        <span id="totalServidoresSaude" class="total-servidores-saude"></span>
                         <span id="tagPeriodo" class="tag">Últimas medições disponíveis</span>
                     </div>
-                    <div id="servidoresAtuais" class="servidores-atuais" aria-label="Saúde dos servidores por componente"></div>
-                </section>
-
-                <section id="monitoramentoRede" class="monitoramento-rede" aria-label="Monitoramento de perda de pacotes" hidden>
-                    <div class="titulo-grafico">
-                        <div>
-                            <span class="eyebrow">MONITORAMENTO DE REDE</span>
+                    <div id="controlesServidores" class="controles-servidores">
+                        <p>Clique em um servidor para acompanhar o desempenho e a rede.</p>
+                        <div class="filtros-servidores" role="search" aria-label="Filtrar servidores">
+                            <label for="filtroEstadoServidor">Estado dos servidores
+                                <select id="filtroEstadoServidor">
+                                    <option value="todos">Todos os servidores</option>
+                                    <option value="alerta">Servidores em alerta</option>
+                                    <option value="saudavel">Servidores saudáveis</option>
+                                    <option value="sem-medicoes">Sem medições</option>
+                                </select>
+                            </label>
+                            <label for="buscaServidor">Nome do servidor
+                                <input id="buscaServidor" type="search" placeholder="Pesquisar por nome…" autocomplete="off">
+                            </label>
                         </div>
                     </div>
-                    <div class="legenda-rede"><span class="marca-perda" aria-hidden="true"></span>Perda detectada no período</div>
-                    <div id="graficosRede" class="graficos-rede" aria-live="polite"></div>
+                    <div id="servidoresAtuais" class="servidores-atuais" aria-label="Saúde dos servidores por componente"></div>
                 </section>
 
                 <section id="perfilUtilizacao" class="perfil-utilizacao" aria-label="Desempenho: utilização e capacidade" hidden>
@@ -65,6 +69,16 @@
                         <span id="estadoAtualizacao" class="tag" role="status" aria-live="polite">Consultando dados…</span>
                     </div>
                     <div id="graficosUtilizacao" class="graficos-utilizacao" aria-live="polite"></div>
+                </section>
+
+                <section id="monitoramentoRede" class="monitoramento-rede" aria-label="Monitoramento de perda de pacotes" hidden>
+                    <div class="titulo-grafico">
+                        <div>
+                            <span class="eyebrow">MONITORAMENTO DE REDE</span>
+                        </div>
+                    </div>
+                    <div class="legenda-rede"><span class="marca-perda" aria-hidden="true"></span>Perda detectada no período</div>
+                    <div id="graficosRede" class="graficos-rede" aria-live="polite"></div>
                 </section>
 
             </main>

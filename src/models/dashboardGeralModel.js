@@ -287,16 +287,22 @@ function montarResposta(empresa, servidores, dadosGold) {
         };
     });
 
-    const discos = [];
-    for (const metrica of baseHistorico) {
-        if (metrica.tipo === "Disco") discos.push(metrica);
+    // Seleciona a melhor resolução de histórico disponível para cada servidor.
+    const discoUmaHora = prepararMetricas(dadosGold.resumo1h || []).filter(metrica =>
+        metrica.tipo === "Disco" && idsCadastrados.has(metrica.servidorId)
+    );
+    const discoSeisHoras = metricasUtilizacaoGold.filter(metrica => metrica.tipo === "Disco");
+    const historicoDisco = [];
+    for (const servidor of servidores) {
+        const registrosUmaHora = discoUmaHora.filter(metrica => metrica.servidorId === servidor.id);
+        const registrosSeisHoras = discoSeisHoras.filter(metrica => metrica.servidorId === servidor.id);
+        const registrosAtuais = metricasRecursos.filter(metrica =>
+            metrica.servidorId === servidor.id && metrica.tipo === "Disco"
+        );
+        if (registrosUmaHora.length) historicoDisco.push(...registrosUmaHora);
+        else if (registrosSeisHoras.length) historicoDisco.push(...registrosSeisHoras);
+        else historicoDisco.push(...registrosAtuais);
     }
-    // Consolida as médias diárias de disco por servidor, que serão usadas na previsão semanal.
-    const historicoDisco = agregarPorChave(discos, metrica => ({
-        id: `${metrica.servidorId}|${metrica.inicio.slice(0, 10)}`,
-        servidorId: metrica.servidorId,
-        dia: metrica.inicio.slice(0, 10)
-    }));
 
     // Usa a última medição de perda, pois as métricas de tráfego podem chegar em horários diferentes.
     const ultimaPerda = metricasRede.filter(metrica => metrica.tipo === "PerdaPacotes").at(-1);
