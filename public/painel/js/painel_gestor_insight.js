@@ -1577,36 +1577,6 @@
         }
     }
 
-    function imprimirDashboard() {
-        let folha = new URL('./css/painel_gestor_insight.css', window.location.href).href;
-        let quadro = document.createElement('iframe');
-        quadro.title = 'Impressão da dashboard StreamGuard';
-        quadro.style.position = 'fixed';
-        quadro.style.right = '0';
-        quadro.style.bottom = '0';
-        quadro.style.width = '1px';
-        quadro.style.height = '1px';
-        quadro.style.border = '0';
-        quadro.style.opacity = '0';
-        quadro.style.pointerEvents = 'none';
-        quadro.onload = function () {
-            let documento = quadro.contentDocument;
-            documento.body.appendChild($('main-content').cloneNode(true));
-            quadro.contentWindow.addEventListener('afterprint', function () {
-                quadro.remove();
-            }, { once: true });
-            quadro.contentWindow.focus();
-            quadro.contentWindow.print();
-        };
-        quadro.srcdoc =
-            '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8">' +
-            '<meta name="viewport" content="width=device-width, initial-scale=1">' +
-            '<title>Dashboard StreamGuard</title>' +
-            '<link rel="stylesheet" href="' + escaparHtml(folha) + '">' +
-            '</head><body></body></html>';
-        document.body.appendChild(quadro);
-    }
-
     // EVENTOS
 
     function configurarEventos() {
@@ -1691,14 +1661,7 @@
             });
         }
 
-        // IMPRESSÃO DA DASHBOARD
-
         $('buttonRelatorio').addEventListener('click', baixarRelatorio);
-
-        $('buttonPrint').addEventListener('click', function () {
-            mostrarToast('Na janela de impressão, escolha "Salvar como PDF".');
-            setTimeout(imprimirDashboard, 200);
-        });
 
         // EXPLICAÇÃO DOS INDICADORES
 
