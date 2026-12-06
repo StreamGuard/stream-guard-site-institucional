@@ -46,12 +46,20 @@ router.get("/metricas/:idEmpresa", function (req, res) {
     configController.listarMetricas(req, res);
 });
 
+router.get("/metricas/alertas/:idEmpresa", function (req, res) {
+    configController.listarMetricasAlertas(req, res);
+});
+
 router.post("/metricas", function (req, res) {
     configController.cadastrarMetrica(req, res);
 });
 
 router.put("/metricas/salvar-todas", function (req, res) {
     configController.salvarTodasMetricas(req, res);
+});
+
+router.put("/metricas/limites-lote", function (req, res) {
+    configController.salvarLimitesLote(req, res);
 });
 
 router.put("/metricas/:idConfiguracao/limites", function (req, res) {

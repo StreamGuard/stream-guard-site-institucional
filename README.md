@@ -70,6 +70,11 @@ O projeto é conduzido utilizando **Metodologia Ágil**, estruturada em Sprints.
 
 Este projeto está sendo construído pelos seguintes alunos de Ciência da Computação:
 
+- Anderson Francisco Santos Oliveira
+- Caio Picciarelli Silva
+- Kauê Tamura Gomes
+- Marina Santos Paixão Ribeiro
+- Leonardo Werner Silva
 - Ana Clara Ferreira Clarete
 - Bruno Rafael Silva Gonçalves
 - Eduardo Guaglioni Lupianez

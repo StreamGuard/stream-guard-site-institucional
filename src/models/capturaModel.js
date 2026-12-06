@@ -11,6 +11,14 @@ const METRICAS = {
     PERDA_PACOTES: ["REDE", "%"]
 };
 
+function limitesPadrao(tipo) {
+    if (tipo === "USO_CPU") return { minimo: 0, maximo: 90 };
+    if (tipo === "USO_RAM") return { minimo: 0, maximo: 85 };
+    if (tipo === "USO_DISCO") return { minimo: 0, maximo: 90 };
+    if (tipo === "PERDA_PACOTES") return { minimo: 0, maximo: 5 };
+    return { minimo: null, maximo: null };
+}
+
 function erro(mensagem, status = 409) {
     return Object.assign(new Error(mensagem), { status });
 }
@@ -70,15 +78,24 @@ async function metrica(dados) {
             WHERE fk_equipamento_componente = ? AND fk_metrica = ?`, [vinculo.id_equipamento_componente, id]);
         // Uma repetição do cadastro preserva os limites já definidos para o equipamento.
         if (!existentes.length) {
-            const modelos = await consultar(`SELECT DISTINCT cm.habilitado, cm.intervalo_coleta,
-                cm.limite_minimo, cm.limite_maximo FROM config_metrica cm
+            const modelos = await consultar(`SELECT cm.habilitado, cm.intervalo_coleta,
+                cm.limite_minimo, cm.limite_maximo, COUNT(*) AS quantidade_servidores,
+                MIN(cm.id_config_metrica) AS primeira_configuracao
+                FROM config_metrica cm
                 JOIN equipamento_componente ec ON ec.id_equipamento_componente = cm.fk_equipamento_componente
                 JOIN equipamentos e ON e.id_equipamentos = ec.fk_equipamento
-                WHERE e.fk_empresa = ? AND cm.fk_metrica = ?`, [dados.empresa_id, id]);
-            if (modelos.length > 1) throw erro("Existem configurações diferentes para esta métrica na empresa; configure o novo servidor no painel.");
+                WHERE e.fk_empresa = ? AND cm.fk_metrica = ?
+                GROUP BY cm.habilitado, cm.intervalo_coleta, cm.limite_minimo, cm.limite_maximo
+                ORDER BY quantidade_servidores DESC, primeira_configuracao ASC`, [dados.empresa_id, id]);
             // Quatro sondas levam mais tempo que uma leitura local; evita atrasar a captura a cada 5 s.
-            const intervaloPadrao = dados.tipo === "PERDA_PACOTES" ? 60 : 5;
-            const config = modelos[0] || { habilitado: 1, intervalo_coleta: intervaloPadrao, limite_minimo: null, limite_maximo: null };
+            const intervaloPadrao = dados.tipo === "PERDA_PACOTES" ? 60 : dados.tipo === "USO_DISCO" ? 10 : 5;
+            const limitesIniciais = limitesPadrao(dados.tipo);
+            const config = modelos[0] || {
+                habilitado: 1,
+                intervalo_coleta: intervaloPadrao,
+                limite_minimo: limitesIniciais.minimo,
+                limite_maximo: limitesIniciais.maximo
+            };
             await consultar(`INSERT INTO config_metrica (fk_equipamento_componente, fk_metrica,
                 habilitado, intervalo_coleta, limite_minimo, limite_maximo) VALUES (?, ?, ?, ?, ?, ?)`,
             [vinculo.id_equipamento_componente, id, config.habilitado, config.intervalo_coleta, config.limite_minimo, config.limite_maximo]);

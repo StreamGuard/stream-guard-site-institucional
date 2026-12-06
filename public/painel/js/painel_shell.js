@@ -397,7 +397,7 @@
     // O título vem do <h1> que já está no HTML da tela.
     const CABECALHOS = {
         analistaGeral:  { icone: "sg-chart",     trilha: ["Monitoramento", "Análise estatística"] },
-        dashGeral:      { icone: "sg-gauge",     trilha: ["Monitoramento", "Dashboard do Gestor"] },
+        dashGeral:      { icone: "sg-gauge",     trilha: ["Monitoramento", "Dashboard do Gestor"], subtitulo: "Saúde dos Servidores" },
         alerta:         { icone: "sg-bell",      trilha: ["Monitoramento", "Alertas"] },
         dashIndividual: { icone: "sg-lightbulb", trilha: ["Monitoramento", "Insights"] },
         config:         { icone: "sg-settings",  trilha: ["Administração", "Configurações"] },
@@ -439,6 +439,7 @@
         <div class="topo-icone"><svg class="sg-ic" aria-hidden="true"><use href="#${cfg.icone}"/></svg></div>
         <div class="topo-titulo">
           <h1>${escapar(titulo)}</h1>
+          ${cfg.subtitulo ? `<p class="topo-subtitulo">${escapar(cfg.subtitulo)}</p>` : ""}
           ${comEmpresa ? `<div id="topoEmpresa" class="topo-empresa topo-empresa-icone"></div>` : ""}
         </div>
       </div>

@@ -657,7 +657,7 @@
 
 .dash-semanal .componentes-atuais {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
     gap: 10px;
     min-width: 0;
     width: 100%;
@@ -742,12 +742,6 @@
 
 .dash-semanal .indicador-componente progress::-moz-progress-bar {
     background: currentColor;
-}
-
-.dash-semanal .resumo-servidor {
-    color: #bdc2d9;
-    font-size: 11px;
-    line-height: 1.6;
 }
 
 .dash-semanal .filtro-monitoramento {
@@ -991,6 +985,13 @@
 
 .dash-semanal .analise-semanal h2 {
     font-size: 20px;
+}
+
+.dash-semanal .topo-subtitulo {
+    margin-top: 2px;
+    color: var(--texto-suave);
+    font-size: 12px;
+    line-height: 1.3;
 }
 
 .dash-semanal .contexto-previa {

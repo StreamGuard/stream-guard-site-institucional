@@ -125,8 +125,14 @@
 
     const UNIDADES = ['%', 'Mbps', 'ms', '°C', 'MB'];
     const INTERVALOS = [5, 10, 15, 30, 60, 300];
+    const metricasUsadasNasDashboards = [
+        'USO_CPU', 'USO_RAM', 'USO_DISCO',
+        'TAXA_ENVIO_REDE', 'TAXA_RECEBIMENTO_REDE',
+        'PERDA_PACOTES', 'CAPACIDADE_REDE'
+    ];
 
     let metricas = [];
+    let metricasAlertas = [];
 
     // Rótulo de apresentação: preserva o nome armazenado no banco.
     const nomeExibicaoMetrica = (nome) =>
@@ -143,7 +149,10 @@
     async function carregarMetricas() {
         try {
             const empresa = await obterEmpresa();
-            const linhas = await chamar(`/config/metricas/${empresa}`);
+            const [linhas, linhasAlertas] = await Promise.all([
+                chamar(`/config/metricas/${empresa}`),
+                chamar(`/config/metricas/alertas/${empresa}`)
+            ]);
             metricas = linhas.map((l) => ({
                 id: l.id,
                 idConfiguracao: Number(l.id_config_metrica),
@@ -159,6 +168,28 @@
                 intervalo: Number(l.intervalo),
                 ativa: Boolean(l.ativa)
             }));
+            metricasAlertas = linhasAlertas.map((l) => ({
+                id: Number(l.id),
+                idConfiguracao: l.id_config_metrica == null ? null : Number(l.id_config_metrica),
+                perdaPacotes: l.tipo_metrica === 'PERDA_PACOTES',
+                servidorId: Number(l.servidor_id),
+                servidor: l.servidor,
+                limiteMaximo: l.limite_maximo,
+                limiteMinimo: l.limite_minimo,
+                idEquipamentoComponente: Number(l.id_equipamento_componente),
+                nome: nomeExibicaoMetrica(l.nome),
+                unidade: String(l.unidade || ''),
+                tipoMetrica: String(l.tipo_metrica || ''),
+                tipoComponente: l.tipo_componente === 'REDE' ? 'Rede' : l.tipo_componente || 'CPU',
+                intervalo: Number(l.intervalo),
+                ativa: Boolean(l.ativa)
+            })).filter((metrica) => {
+                const tipo = String(metrica.tipoMetrica || '').toUpperCase();
+                const componente = String(metrica.tipoComponente || '').toUpperCase();
+                const usoDeComponenteExibido = tipo === 'USO' &&
+                    ['CPU', 'RAM', 'ARMAZENAMENTO', 'DISCO'].includes(componente);
+                return metricasUsadasNasDashboards.includes(tipo) || usoDeComponenteExibido;
+            });
             desenharMetricas();
             prepararAlertas();
         } catch (erro) {
@@ -289,34 +320,38 @@
     const buscaAlerta = document.getElementById('busca-alerta');
     const listaAlertas = document.getElementById('lista-alertas');
     const estadoAlertas = document.getElementById('estado-alertas');
-    // Preserva campos ainda não salvos ao filtrar ou salvar outra métrica.
+    const acoesLoteAlertas = document.getElementById('acoes-lote-alertas');
+    const resumoLoteAlertas = document.getElementById('resumo-lote-alertas');
+    const botaoSalvarLote = document.getElementById('salvar-lote-alertas');
     const rascunhosAlertas = new Map();
     const textoLimite = (valor) => valor == null ? '' : String(valor);
     const numeroLimite = (valor) => valor.trim() === '' ? null : Number(valor);
     const formatarLimite = (valor, unidade) => `${Number(valor).toLocaleString('pt-BR', { maximumFractionDigits: 3 })} ${unidade}`;
 
-    function rascunhoAlerta(metrica) {
-        if (!rascunhosAlertas.has(metrica.idConfiguracao)) {
-            rascunhosAlertas.set(metrica.idConfiguracao, {
-                minimo: textoLimite(metrica.limiteMinimo),
-                maximo: textoLimite(metrica.limiteMaximo),
-                sujo: false, salvando: false, erro: false, mensagem: ''
+    function chaveRascunho(escopo, idMetrica) {
+        return `${escopo}:${idMetrica}`;
+    }
+
+    function rascunhoAlerta(escopo, metrica, atual, selecionada) {
+        const chave = chaveRascunho(escopo, metrica.id);
+        if (!rascunhosAlertas.has(chave)) {
+            rascunhosAlertas.set(chave, {
+                minimo: textoLimite(atual.limiteMinimo),
+                maximo: textoLimite(atual.limiteMaximo),
+                selecionada: selecionada !== false
             });
         }
-        return rascunhosAlertas.get(metrica.idConfiguracao);
+        return rascunhosAlertas.get(chave);
     }
 
     function prepararAlertas() {
         const anterior = servidorAlertas.value;
-        const servidores = new Map(metricas.map(m => [m.servidorId, m.servidor]));
-        servidorAlertas.innerHTML = [...servidores].sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'pt-BR'))
+        const servidores = new Map(metricasAlertas.map(m => [m.servidorId, m.servidor]));
+        const opcoes = [...servidores].sort((a, b) => String(a[1]).localeCompare(String(b[1]), 'pt-BR'))
             .map(([id, nome]) => `<option value="${id}">${esc(nome)}</option>`).join('');
+        servidorAlertas.innerHTML = `<option value="todos">Todos os servidores</option>${opcoes}`;
         servidorAlertas.disabled = servidores.size === 0;
-        if (servidores.has(Number(anterior))) servidorAlertas.value = anterior;
-        for (const metrica of metricas) {
-            const rascunho = rascunhosAlertas.get(metrica.idConfiguracao);
-            if (rascunho && !rascunho.sujo && !rascunho.salvando) rascunhosAlertas.delete(metrica.idConfiguracao);
-        }
+        servidorAlertas.value = anterior && (anterior === 'todos' || servidores.has(Number(anterior)) ) ? anterior : 'todos';
         desenharAlertas();
     }
 
@@ -335,119 +370,187 @@
             if (maximo !== null) partes.push(`Crítico acima de ${formatarLimite(maximo, metrica.unidade)}.`);
             if (maximo > 0) partes.push(`Atenção a partir de ${formatarLimite(maximo * 0.9, metrica.unidade)}.`);
         }
-        if (!metrica.ativa) partes.push('A coleta desta métrica está desativada. Ative-a na aba Métricas para avaliar alertas.');
+        if (!metrica.ativa) partes.push('A coleta está desativada em uma ou mais configurações. Ative-a na aba Métricas para avaliar alertas.');
         formulario.querySelector('.alerta-previa').textContent = partes.join(' ');
+    }
+
+    function limitesMaisFrequentes(linhas) {
+        const grupos = new Map();
+        let selecionado = null;
+        let maior = 0;
+        for (const linha of linhas) {
+            const chave = `${textoLimite(linha.limiteMinimo)}|${textoLimite(linha.limiteMaximo)}`;
+            const grupo = grupos.get(chave) || { minimo: linha.limiteMinimo, maximo: linha.limiteMaximo, quantidade: 0 };
+            grupo.quantidade++;
+            grupos.set(chave, grupo);
+            if (grupo.quantidade > maior) {
+                maior = grupo.quantidade;
+                selecionado = grupo;
+            }
+        }
+        return { limites: selecionado || { minimo: null, maximo: null }, variacoes: grupos.size };
+    }
+
+    function agruparMetricas(linhas) {
+        const grupos = new Map();
+        for (const linha of linhas) {
+            if (!grupos.has(linha.id)) grupos.set(linha.id, []);
+            grupos.get(linha.id).push(linha);
+        }
+        return [...grupos.values()].map(servidores => ({ ...servidores[0], servidores }));
+    }
+
+    function desenharFormulario(metrica, escopo, linhas, emLote) {
+        const atual = emLote ? limitesMaisFrequentes(linhas).limites : metrica;
+        const rascunho = rascunhoAlerta(escopo, metrica, atual, true);
+        const chave = chaveRascunho(escopo, metrica.id);
+        const maximo = metrica.unidade.trim() === '%' ? 100 : 99999999.99;
+        const diferenca = emLote ? limitesMaisFrequentes(linhas).variacoes : 1;
+        const detalhe = emLote
+            ? `${linhas.length} servidores · ${diferenca > 1 ? 'configurações atuais diferentes; ao salvar, todas serão substituídas' : 'mesma configuração atual'}`
+            : `${esc(metrica.servidor)} · ${esc(metrica.tipoComponente)} · Coleta ${metrica.ativa ? 'habilitada' : 'desabilitada'}`;
+
+        return `<form class="alerta-metrica ${emLote ? 'alerta-metrica-lote' : ''}" data-alerta-chave="${esc(chave)}"
+            data-id-metrica="${metrica.id}" data-lote="${emLote}" aria-label="Limites de ${esc(metrica.nome)}" novalidate>
+            ${emLote ? `<div class="alerta-lote-cabecalho"><h3>${esc(metrica.nome)}</h3>
+                <label class="alerta-lote-selecao"><input type="checkbox" name="selecionarMetrica" ${rascunho.selecionada ? 'checked' : ''}> Incluir no lote</label></div>` : `<h3>${esc(metrica.nome)}</h3>`}
+            <small class="alerta-lote-detalhe">${detalhe} · ${esc(metrica.tipoComponente)}</small>
+            <fieldset class="alerta-campos">
+                <label for="alerta-min-${esc(chave)}">Mínimo (${esc(metrica.unidade)})
+                    <input id="alerta-min-${esc(chave)}" class="select-sg" type="number" name="limiteMinimo"
+                        min="0" max="${maximo}" step="0.01" inputmode="decimal" placeholder="Sem mínimo" value="${esc(rascunho.minimo)}">
+                </label>
+                <label for="alerta-max-${esc(chave)}">Máximo (${esc(metrica.unidade)})
+                    <input id="alerta-max-${esc(chave)}" class="select-sg" type="number" name="limiteMaximo"
+                        min="0" max="${maximo}" step="0.01" inputmode="decimal" placeholder="Sem máximo" value="${esc(rascunho.maximo)}">
+                </label>
+            </fieldset>
+            <p class="alerta-previa"></p>
+            ${emLote ? '' : `<div class="alerta-acoes">
+                <button type="submit" class="btn-sg btn-primary" data-perm="configurar">Salvar limites</button>
+                <button type="button" class="btn-sg btn-ghost" data-limites-limpar data-perm="configurar">Limpar campos</button>
+            </div><p class="alerta-mensagem" role="status" aria-live="polite"></p>`}
+        </form>`;
     }
 
     function desenharAlertas() {
         const termo = normalizar(buscaAlerta.value);
-        const filtradas = metricas.filter(m => m.servidorId === Number(servidorAlertas.value) &&
+        const emLote = servidorAlertas.value === 'todos';
+        const filtradas = metricasAlertas.filter(m => (emLote || m.servidorId === Number(servidorAlertas.value)) &&
             normalizar(`${m.nome} ${m.tipoComponente}`).includes(termo));
+        const grupos = emLote ? agruparMetricas(filtradas) : filtradas;
         estadoAlertas.classList.remove('is-erro');
-        estadoAlertas.textContent = !metricas.length
-            ? 'Nenhuma métrica cadastrada. Cadastre o servidor e suas métricas para configurar os alertas.'
-            : !filtradas.length ? 'Nenhuma métrica encontrada para este filtro.'
-                : `${filtradas.length} ${filtradas.length === 1 ? 'métrica' : 'métricas'}. Salve os limites de cada métrica após editar.`;
-        listaAlertas.innerHTML = filtradas.map(m => {
-            const r = rascunhoAlerta(m);
-            const maximo = m.unidade.trim() === '%' ? 100 : 99999999.99;
-            return `<form class="alerta-metrica ${r.salvando ? 'is-salvando' : ''}" data-configuracao="${m.idConfiguracao}"
-                aria-label="Limites de ${esc(m.nome)} no servidor ${esc(m.servidor)}" aria-busy="${r.salvando}">
-                <h3>${esc(m.nome)}</h3>
-                <small>${esc(m.servidor)} · ${esc(m.tipoComponente)} · Coleta ${m.ativa ? 'habilitada' : 'desabilitada'}</small>
-                <fieldset class="alerta-campos" ${r.salvando ? 'disabled' : ''}>
-                    <label for="alerta-min-${m.idConfiguracao}">Mínimo (${esc(m.unidade)})
-                        <input id="alerta-min-${m.idConfiguracao}" class="select-sg" type="number" name="limiteMinimo"
-                            min="0" max="${maximo}" step="0.01" inputmode="decimal" placeholder="Sem mínimo" value="${esc(r.minimo)}">
-                    </label>
-                    <label for="alerta-max-${m.idConfiguracao}">Máximo (${esc(m.unidade)})
-                        <input id="alerta-max-${m.idConfiguracao}" class="select-sg" type="number" name="limiteMaximo"
-                            min="0" max="${maximo}" step="0.01" inputmode="decimal" placeholder="Sem máximo" value="${esc(r.maximo)}">
-                    </label>
-                </fieldset>
-                <p class="alerta-previa"></p>
-                <div class="alerta-acoes">
-                    <button type="submit" class="btn-sg btn-primary" data-perm="configurar" ${r.salvando ? 'disabled' : ''}>
-                        ${r.salvando ? 'Salvando…' : 'Salvar limites'}</button>
-                    <button type="button" class="btn-sg btn-ghost" data-limites-limpar data-perm="configurar"
-                        ${r.salvando ? 'disabled' : ''}>Limpar campos</button>
-                </div>
-                <p class="alerta-mensagem ${r.erro ? 'is-erro' : ''}" role="status" aria-live="polite">${esc(r.mensagem)}</p>
-            </form>`;
-        }).join('');
+        acoesLoteAlertas.hidden = !emLote || grupos.length === 0;
+        estadoAlertas.textContent = !metricasAlertas.length
+            ? 'Nenhuma métrica disponível nos componentes dos servidores desta empresa.'
+            : !grupos.length ? 'Nenhuma métrica encontrada para este filtro.'
+                : emLote
+                    ? `${grupos.length} métricas disponíveis. Marque as que deseja aplicar em todos os servidores.`
+                : `${grupos.length} métricas disponíveis para ${servidorAlertas.selectedOptions[0]?.textContent || 'o servidor'}.`;
+        resumoLoteAlertas.textContent = `O lote atualiza somente as métricas marcadas; as demais configurações ficam como estão.`;
+        const quantidadeServidores = emLote
+            ? new Set(metricasAlertas.map(m => m.servidorId)).size
+            : 1;
+        botaoSalvarLote.textContent = `Aplicar limites selecionados a ${quantidadeServidores} servidor${quantidadeServidores === 1 ? '' : 'es'}`;
+        listaAlertas.innerHTML = grupos.map(m => desenharFormulario(m, emLote ? 'todos' : String(m.servidorId), emLote ? m.servidores : [m], emLote)).join('');
         listaAlertas.querySelectorAll('form').forEach(formulario => {
-            const metrica = metricas.find(m => m.idConfiguracao === Number(formulario.dataset.configuracao));
+            const metrica = emLote
+                ? grupos.find(m => m.id === Number(formulario.dataset.idMetrica))
+                : grupos.find(m => m.id === Number(formulario.dataset.idMetrica));
             atualizarPreviaAlerta(formulario, metrica);
         });
         SG.reaplicarPermissoes();
     }
 
-    function registrarEdicaoAlerta(formulario, metrica) {
-        const r = rascunhoAlerta(metrica);
-        r.minimo = formulario.elements.limiteMinimo.value;
-        r.maximo = formulario.elements.limiteMaximo.value;
-        r.sujo = true;
-        r.erro = false;
-        r.mensagem = 'Alterações não salvas.';
-        const mensagem = formulario.querySelector('.alerta-mensagem');
-        mensagem.classList.remove('is-erro');
-        mensagem.textContent = r.mensagem;
-        atualizarPreviaAlerta(formulario, metrica);
+    async function aplicarLimites(servidorId, metricasLote, mensagemDestino) {
+        const empresa = await obterEmpresa();
+        const resposta = await chamar('/config/metricas/limites-lote', enviarJson('PUT', {
+            idEmpresa: empresa,
+            servidorId,
+            metricas: metricasLote
+        }));
+        await carregarMetricas();
+        estadoAlertas.textContent = `${resposta.mensagem} ${resposta.configuracoesAtualizadas} configuração(ões) atualizada(s).`;
+        estadoAlertas.classList.remove('is-erro');
+        if (mensagemDestino) mensagemDestino.textContent = 'Limites salvos.';
     }
 
     servidorAlertas.addEventListener('change', desenharAlertas);
     buscaAlerta.addEventListener('input', desenharAlertas);
     listaAlertas.addEventListener('input', evento => {
-        const formulario = evento.target.closest('form');
+        const formulario = evento.target.closest('form[data-alerta-chave]');
         if (!formulario) return;
-        const metrica = metricas.find(m => m.idConfiguracao === Number(formulario.dataset.configuracao));
-        registrarEdicaoAlerta(formulario, metrica);
+        const metrica = metricasAlertas.find(m => m.id === Number(formulario.dataset.idMetrica));
+        const rascunho = rascunhosAlertas.get(formulario.dataset.alertaChave);
+        if (evento.target.name === 'limiteMinimo') rascunho.minimo = evento.target.value;
+        if (evento.target.name === 'limiteMaximo') rascunho.maximo = evento.target.value;
+        if (evento.target.name === 'selecionarMetrica') rascunho.selecionada = evento.target.checked;
+        atualizarPreviaAlerta(formulario, metrica);
     });
     listaAlertas.addEventListener('click', evento => {
         if (!evento.target.closest('[data-limites-limpar]') || !SG.pode('configurar')) return;
-        const formulario = evento.target.closest('form');
-        const metrica = metricas.find(m => m.idConfiguracao === Number(formulario.dataset.configuracao));
+        const formulario = evento.target.closest('form[data-alerta-chave]');
         formulario.elements.limiteMinimo.value = '';
         formulario.elements.limiteMaximo.value = '';
-        registrarEdicaoAlerta(formulario, metrica);
+        const rascunho = rascunhosAlertas.get(formulario.dataset.alertaChave);
+        rascunho.minimo = '';
+        rascunho.maximo = '';
+        atualizarPreviaAlerta(formulario, metricasAlertas.find(m => m.id === Number(formulario.dataset.idMetrica)));
     });
     listaAlertas.addEventListener('submit', async evento => {
         evento.preventDefault();
         if (!SG.pode('configurar')) return;
         const formulario = evento.target;
-        const metrica = metricas.find(m => m.idConfiguracao === Number(formulario.dataset.configuracao));
-        const r = rascunhoAlerta(metrica);
-        if (r.salvando) return;
+        if (formulario.dataset.lote === 'true') return;
+        const metrica = metricasAlertas.find(m => m.id === Number(formulario.dataset.idMetrica) &&
+            m.servidorId === Number(servidorAlertas.value));
         atualizarPreviaAlerta(formulario, metrica);
         if (!formulario.reportValidity()) return;
-        r.salvando = true;
-        formulario.classList.add('is-salvando');
-        formulario.setAttribute('aria-busy', 'true');
-        for (const campo of formulario.elements) campo.disabled = true;
-        formulario.querySelector('.alerta-mensagem').textContent = 'Salvando limites…';
+        const mensagem = formulario.querySelector('.alerta-mensagem');
+        mensagem.textContent = 'Salvando limites…';
         try {
-            const empresa = await obterEmpresa();
-            const resposta = await chamar(`/config/metricas/${metrica.idConfiguracao}/limites`, enviarJson('PUT', {
-                idEmpresa: empresa,
-                limiteMinimo: numeroLimite(r.minimo),
-                limiteMaximo: numeroLimite(r.maximo)
-            }));
-            metrica.limiteMinimo = resposta.limiteMinimo;
-            metrica.limiteMaximo = resposta.limiteMaximo;
-            r.minimo = textoLimite(resposta.limiteMinimo);
-            r.maximo = textoLimite(resposta.limiteMaximo);
-            r.sujo = false;
-            r.erro = false;
-            r.mensagem = 'Limites salvos. Serão aplicados após a atualização das configurações de alerta.';
-            desenharMetricas();
+            const rascunho = rascunhosAlertas.get(formulario.dataset.alertaChave);
+            await aplicarLimites(metrica.servidorId, [{
+                idMetrica: metrica.id,
+                limiteMinimo: numeroLimite(rascunho.minimo),
+                limiteMaximo: numeroLimite(rascunho.maximo)
+            }], mensagem);
         } catch (erro) {
-            r.erro = true;
-            r.mensagem = erro.message || 'Não foi possível salvar os limites.';
+            mensagem.classList.add('is-erro');
+            mensagem.textContent = erro.message || 'Não foi possível salvar os limites.';
+        }
+    });
+    botaoSalvarLote.addEventListener('click', async () => {
+        if (!SG.pode('configurar')) return;
+        const formularios = [...listaAlertas.querySelectorAll('form[data-lote="true"]')];
+        const selecionados = formularios.filter(formulario => formulario.elements.selecionarMetrica.checked);
+        if (!selecionados.length) {
+            estadoAlertas.textContent = 'Marque ao menos uma métrica para aplicar o lote.';
+            return;
+        }
+        for (const formulario of selecionados) {
+            const metrica = metricasAlertas.find(m => m.id === Number(formulario.dataset.idMetrica));
+            atualizarPreviaAlerta(formulario, metrica);
+            if (!formulario.reportValidity()) return;
+        }
+        botaoSalvarLote.disabled = true;
+        botaoSalvarLote.textContent = 'Salvando lote…';
+        try {
+            const lote = selecionados.map(formulario => {
+                const rascunho = rascunhosAlertas.get(formulario.dataset.alertaChave);
+                return {
+                    idMetrica: Number(formulario.dataset.idMetrica),
+                    limiteMinimo: numeroLimite(rascunho.minimo),
+                    limiteMaximo: numeroLimite(rascunho.maximo)
+                };
+            });
+            await aplicarLimites(null, lote);
+        } catch (erro) {
+            estadoAlertas.classList.add('is-erro');
+            estadoAlertas.textContent = erro.message || 'Não foi possível salvar o lote de limites.';
         } finally {
-            r.salvando = false;
-            const devolverFoco = document.activeElement === document.body || formulario.contains(document.activeElement);
+            botaoSalvarLote.disabled = false;
             desenharAlertas();
-            if (devolverFoco) listaAlertas.querySelector(`[data-configuracao="${metrica.idConfiguracao}"] button[type="submit"]`)?.focus();
         }
     });
 

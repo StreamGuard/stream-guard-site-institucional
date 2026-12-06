@@ -155,6 +155,159 @@ function listarMetricas(idEmpresa) {
     return database.executar(instrucaoSql);
 }
 
+function limitesPadraoMetrica(tipoMetrica, tipoComponente) {
+    var tipo = String(tipoMetrica || "").toUpperCase();
+    var componente = String(tipoComponente || "").toUpperCase();
+
+    if (tipo === "PERDA_PACOTES") return { minimo: 0, maximo: 5 };
+    if (tipo === "USO_CPU" || (tipo === "USO" && componente === "CPU")) {
+        return { minimo: 0, maximo: 90 };
+    }
+    if (tipo === "USO_RAM" || (tipo === "USO" && componente === "RAM")) {
+        return { minimo: 0, maximo: 85 };
+    }
+    if (tipo === "USO_DISCO" || (tipo === "USO" && ["ARMAZENAMENTO", "DISCO"].includes(componente))) {
+        return { minimo: 0, maximo: 90 };
+    }
+    if (tipo === "USO" && componente === "REDE") return { minimo: 0, maximo: 90 };
+    return { minimo: null, maximo: null };
+}
+
+function intervaloPadraoMetrica(tipoMetrica, tipoComponente) {
+    var tipo = String(tipoMetrica || "").toUpperCase();
+    var componente = String(tipoComponente || "").toUpperCase();
+    if (tipo === "PERDA_PACOTES") return 60;
+    if ((tipo === "USO_DISCO" || tipo === "USO") && ["ARMAZENAMENTO", "DISCO"].includes(componente)) return 10;
+    return 5;
+}
+
+async function buscarConfiguracaoMaisUsada(consultar, idEmpresa, idMetrica) {
+    var configuracoes = await consultar(`
+        SELECT cm.habilitado, cm.intervalo_coleta, cm.limite_minimo, cm.limite_maximo,
+            COUNT(*) AS quantidade_servidores, MIN(cm.id_config_metrica) AS primeira_configuracao
+        FROM config_metrica cm
+        JOIN equipamento_componente ec ON ec.id_equipamento_componente = cm.fk_equipamento_componente
+        JOIN equipamentos eq ON eq.id_equipamentos = ec.fk_equipamento
+        WHERE eq.fk_empresa = ? AND cm.fk_metrica = ?
+        GROUP BY cm.habilitado, cm.intervalo_coleta, cm.limite_minimo, cm.limite_maximo
+        ORDER BY quantidade_servidores DESC, primeira_configuracao ASC
+        LIMIT 1
+    `, [idEmpresa, idMetrica]);
+    return configuracoes[0] || null;
+}
+
+async function listarMetricasAlertas(idEmpresa) {
+    var empresa = Number(idEmpresa);
+    return database.transacao(async function (consultar) {
+        var linhas = await consultar(`
+            SELECT m.id_metrica AS id, m.nome, m.unidade, m.tipo AS tipo_metrica,
+                eq.id_equipamentos AS servidor_id, eq.hostname AS servidor,
+                c.tipo AS tipo_componente, ec.id_equipamento_componente,
+                cm.id_config_metrica, cm.intervalo_coleta AS intervalo,
+                cm.habilitado AS ativa, cm.limite_minimo, cm.limite_maximo
+            FROM empresa e
+            JOIN equipamentos eq ON eq.fk_empresa = e.id_empresa
+            JOIN equipamento_componente ec ON ec.fk_equipamento = eq.id_equipamentos
+            JOIN componente c ON c.id_componente = ec.fk_componente
+            JOIN metrica m ON m.fk_componente = c.id_componente
+            LEFT JOIN config_metrica cm
+                ON cm.fk_equipamento_componente = ec.id_equipamento_componente
+                AND cm.fk_metrica = m.id_metrica
+            WHERE e.id_empresa = ?
+            ORDER BY eq.id_equipamentos, c.tipo, m.id_metrica
+        `, [empresa]);
+
+        var referencias = {};
+        for (var i = 0; i < linhas.length; i++) {
+            var linha = linhas[i];
+            if (linha.id_config_metrica !== null) continue;
+
+            var chave = String(linha.id);
+            if (!Object.prototype.hasOwnProperty.call(referencias, chave)) {
+                referencias[chave] = await buscarConfiguracaoMaisUsada(consultar, empresa, linha.id);
+            }
+
+            var referencia = referencias[chave];
+            var padrao = limitesPadraoMetrica(linha.tipo_metrica, linha.tipo_componente);
+            linha.ativa = referencia ? referencia.habilitado : 1;
+            linha.intervalo = referencia ? referencia.intervalo_coleta : intervaloPadraoMetrica(linha.tipo_metrica, linha.tipo_componente);
+            linha.limite_minimo = referencia ? referencia.limite_minimo : padrao.minimo;
+            linha.limite_maximo = referencia ? referencia.limite_maximo : padrao.maximo;
+        }
+
+        return linhas;
+    });
+}
+
+async function salvarLimitesLote(idEmpresa, idServidor, metricas) {
+    var empresa = Number(idEmpresa);
+    var servidor = idServidor == null ? null : Number(idServidor);
+
+    return database.transacao(async function (consultar) {
+        var totalAtualizado = 0;
+        for (var i = 0; i < metricas.length; i++) {
+            var item = metricas[i];
+            var filtroServidor = "";
+            if (servidor !== null) {
+                filtroServidor = " AND eq.id_equipamentos = ?";
+            }
+
+            var alvos = await consultar(`
+                SELECT eq.id_equipamentos, ec.id_equipamento_componente, c.tipo AS tipo_componente,
+                    m.tipo AS tipo_metrica, m.unidade, cm.id_config_metrica,
+                    cm.habilitado, cm.intervalo_coleta
+                FROM empresa e
+                JOIN equipamentos eq ON eq.fk_empresa = e.id_empresa
+                JOIN equipamento_componente ec ON ec.fk_equipamento = eq.id_equipamentos
+                JOIN componente c ON c.id_componente = ec.fk_componente
+                JOIN metrica m ON m.fk_componente = c.id_componente AND m.id_metrica = ?
+                LEFT JOIN config_metrica cm
+                    ON cm.fk_equipamento_componente = ec.id_equipamento_componente
+                    AND cm.fk_metrica = m.id_metrica
+                WHERE e.id_empresa = ?${filtroServidor}
+                FOR UPDATE
+            `, [item.idMetrica, empresa, ...(servidor === null ? [] : [servidor])]);
+
+            if (!alvos.length) {
+                throw erroNegocio("METRICA_NAO_ENCONTRADA", "A métrica não existe no escopo selecionado.");
+            }
+
+            var referencia = await buscarConfiguracaoMaisUsada(consultar, empresa, item.idMetrica);
+            for (var j = 0; j < alvos.length; j++) {
+                var alvo = alvos[j];
+                if (alvo.unidade === "%" &&
+                    ((item.limiteMinimo !== null && item.limiteMinimo > 100) ||
+                     (item.limiteMaximo !== null && item.limiteMaximo > 100))) {
+                    throw erroNegocio("LIMITE_INVALIDO", "Limites percentuais devem estar entre 0 e 100.");
+                }
+
+                if (alvo.id_config_metrica !== null) {
+                    await consultar(`
+                        UPDATE config_metrica SET limite_minimo = ?, limite_maximo = ?
+                        WHERE id_config_metrica = ?
+                    `, [item.limiteMinimo, item.limiteMaximo, alvo.id_config_metrica]);
+                } else {
+                    await consultar(`
+                        INSERT INTO config_metrica
+                            (habilitado, intervalo_coleta, limite_minimo, limite_maximo,
+                             fk_equipamento_componente, fk_metrica)
+                        VALUES (?, ?, ?, ?, ?, ?)
+                    `, [
+                        referencia ? referencia.habilitado : 1,
+                        referencia ? referencia.intervalo_coleta : intervaloPadraoMetrica(alvo.tipo_metrica, alvo.tipo_componente),
+                        item.limiteMinimo,
+                        item.limiteMaximo,
+                        alvo.id_equipamento_componente,
+                        item.idMetrica
+                    ]);
+                }
+                totalAtualizado++;
+            }
+        }
+        return { configuracoesAtualizadas: totalAtualizado };
+    });
+}
+
 function buscarEquipamentoEmpresa(idEmpresa) {
     var instrucaoSql = `
         SELECT id_equipamentos
@@ -544,6 +697,8 @@ module.exports = {
     editarFuncionario,
     excluirFuncionario,
     listarMetricas,
+    listarMetricasAlertas,
+    salvarLimitesLote,
     cadastrarMetrica,
     configurarLimites,
     configurarLimitePerdaPacotes,

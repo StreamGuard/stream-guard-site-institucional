@@ -267,6 +267,19 @@ async function listarMetricas(req, res) {
     }
 }
 
+async function listarMetricasAlertas(req, res) {
+    var idEmpresa = Number(req.params.idEmpresa);
+    if (!idValido(idEmpresa)) return res.status(400).json({ mensagem: "Empresa inválida." });
+
+    try {
+        var resultado = await configModel.listarMetricasAlertas(idEmpresa);
+        return res.status(200).json(resultado);
+    } catch (erro) {
+        console.error("Erro ao listar configurações de alerta:", erro);
+        return res.status(500).json({ mensagem: "Erro ao listar configurações de alerta." });
+    }
+}
+
 async function cadastrarMetrica(req, res) {
     var idEmpresa = Number(req.body.idEmpresa);
     var nome = String(req.body.nome || "").trim();
@@ -375,6 +388,51 @@ async function configurarLimitePerdaPacotes(req, res) {
     }
 }
 
+async function salvarLimitesLote(req, res) {
+    var corpo = req.body || {};
+    var idEmpresa = Number(corpo.idEmpresa);
+    var idServidor = corpo.servidorId;
+    var todosServidores = idServidor === null;
+    if (!idValido(idEmpresa) ||
+        !Object.prototype.hasOwnProperty.call(corpo, "servidorId") ||
+        (!todosServidores && !idValido(idServidor)) ||
+        !Array.isArray(corpo.metricas) || corpo.metricas.length === 0) {
+        return res.status(400).json({ mensagem: "Informe a empresa, o escopo dos servidores e as métricas do lote." });
+    }
+
+    var metricas = [];
+    var ids = [];
+    for (var i = 0; i < corpo.metricas.length; i++) {
+        var metrica = corpo.metricas[i];
+        var idMetrica = Number(metrica && metrica.idMetrica);
+        if (!idValido(idMetrica) || ids.includes(idMetrica) ||
+            metrica.limiteMinimo === undefined || metrica.limiteMaximo === undefined) {
+            return res.status(400).json({ mensagem: "Há métricas duplicadas ou com dados inválidos no lote." });
+        }
+        ids.push(idMetrica);
+        var limites = validarLimites(metrica.limiteMaximo, metrica.limiteMinimo, "");
+        if (limites.mensagem) return res.status(400).json({ mensagem: limites.mensagem });
+        metricas.push({
+            idMetrica: idMetrica,
+            limiteMinimo: limites.minimo,
+            limiteMaximo: limites.maximo
+        });
+    }
+
+    try {
+        var resultado = await configModel.salvarLimitesLote(idEmpresa, todosServidores ? null : Number(idServidor), metricas);
+        return res.status(200).json({
+            mensagem: "Limites salvos para as métricas selecionadas.",
+            ...resultado
+        });
+    } catch (erro) {
+        if (erro.code === "LIMITE_INVALIDO") return res.status(400).json({ mensagem: erro.message });
+        if (erro.code === "METRICA_NAO_ENCONTRADA") return res.status(404).json({ mensagem: erro.message });
+        console.error("Erro ao salvar limites em lote:", erro);
+        return res.status(500).json({ mensagem: "Erro ao salvar limites em lote." });
+    }
+}
+
 async function excluirMetrica(req, res) {
     var idMetrica = Number(req.params.idMetrica);
     var idEquipamentoComponente = req.body && req.body.idEquipamentoComponente ? Number(req.body.idEquipamentoComponente) : null;
@@ -421,9 +479,11 @@ module.exports = {
     editarFuncionario,
     excluirFuncionario,
     listarMetricas,
+    listarMetricasAlertas,
     cadastrarMetrica,
     configurarLimites,
     configurarLimitePerdaPacotes,
+    salvarLimitesLote,
     editarMetrica,
     excluirMetrica,
     salvarTodasMetricas,

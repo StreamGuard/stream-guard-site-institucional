@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const cores = { CPU: '#2de2c0', RAM: '#b095fc', Disco: '#66a8ff' };
     const nomesComponentes = { CPU: 'CPU', RAM: 'Memória RAM', Disco: 'Disco' };
+    const limiteReferenciaPerdaPacotes = 5;
     const charts = { horarios: null, disco: null, rede: null };
     // Converte três minutos para milissegundos, unidade esperada por setInterval.
     const intervaloAtualizacaoMs = 3 * 60 * 1000;
@@ -342,6 +343,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const estados = ['CPU', 'RAM', 'Disco'].map(tipo => avaliarComponente(servidor.componentes[tipo]));
         if (estados.includes('elevado')) return 'critico';
         if (estados.includes('pico')) return 'pico';
+        if (perdaPacotesRecente(servidor)?.estado === 'pico') return 'pico';
         if (estados.every(estado => estado === 'normal')) return 'normal';
         return 'sem-dados';
     }
@@ -353,6 +355,27 @@ document.addEventListener('DOMContentLoaded', () => {
     function normalizarNomeServidor(nome) {
         // Permite pesquisar sem diferenciar maiúsculas e acentos.
         return String(nome ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    }
+
+    function perdaPacotesRecente(servidor) {
+        const amostras = (dados?.rede || []).filter(amostra =>
+            Number(amostra.servidorId) === Number(servidor.id) &&
+            ((amostra.perdaPacotesMaxima !== null && amostra.perdaPacotesMaxima !== undefined && Number.isFinite(Number(amostra.perdaPacotesMaxima))) ||
+                (amostra.perdaPacotes !== null && amostra.perdaPacotes !== undefined && Number.isFinite(Number(amostra.perdaPacotes)))
+            )
+        );
+        if (!amostras.length) return null;
+
+        const maisRecente = amostras.reduce((atual, amostra) =>
+            !atual || amostra.inicio > atual.inicio ? amostra : atual, null);
+        const valor = maisRecente.perdaPacotesMaxima !== null && maisRecente.perdaPacotesMaxima !== undefined && Number.isFinite(Number(maisRecente.perdaPacotesMaxima))
+            ? Number(maisRecente.perdaPacotesMaxima)
+            : Number(maisRecente.perdaPacotes);
+        const limiteConfigurado = servidor.limites.PerdaPacotes?.maximo;
+        const limite = Number.isFinite(limiteConfigurado) ? limiteConfigurado : limiteReferenciaPerdaPacotes;
+        const estado = valor >= limite ? 'pico' : 'normal';
+
+        return { valor, limite, limiteConfigurado: Number.isFinite(limiteConfigurado), estado };
     }
 
     function renderizarServidores() {
@@ -382,21 +405,28 @@ document.addEventListener('DOMContentLoaded', () => {
                 const avaliacao = avaliarComponente(metrica);
                 const limite = metrica?.limite ?? servidor.limites[tipo]?.maximo;
                 const detalhe = metrica
-                    ? `Valor Gold ${numeroPt(metrica.media)}% · máximo do período ${Number.isFinite(metrica.maximo) ? numeroPt(metrica.maximo) + '%' : 'indisponível'} · medição ${dataHora(metrica.ultimaAmostra || metrica.inicio)}`
+                    ? `Média do intervalo ${numeroPt(metrica.media)}% · medição ${dataHora(metrica.ultimaAmostra || metrica.inicio)}`
                     : 'Aguardando coleta';
                 return `<div class="indicador-componente ${avaliacao}" title="${escapar(detalhe)}">
                     <div class="componente-cabecalho"><span>${nomesComponentes[tipo]}</span></div>
                     <strong>${metrica ? `${numeroPt(metrica.media)}%` : '—'}</strong>
                     <progress max="100" value="${metrica ? Math.max(0, Math.min(100, metrica.media)) : 0}" aria-label="Uso médio ${nomesComponentes[tipo]}"></progress>
-                    <small>${Number.isFinite(limite) ? `Limite ${numeroPt(limite)}%` : 'Limite não configurado'}${avaliacao === 'pico' && Number.isFinite(metrica.maximo) ? ` · pico ${numeroPt(metrica.maximo)}%` : ''}</small>
+                    <small>${Number.isFinite(limite) ? `Limite ${numeroPt(limite)}%` : 'Limite não configurado'}</small>
                 </div>`;
             }).join('');
+            const perdaPacotes = perdaPacotesRecente(servidor);
+            const indicadorPerda = perdaPacotes
+                ? `<div class="indicador-componente ${perdaPacotes.estado}">
+                    <div class="componente-cabecalho"><span>Perda de pacotes</span></div>
+                    <strong>${numeroPt(perdaPacotes.valor)}%</strong>
+                    <small>Limite ${numeroPt(perdaPacotes.limite)}%</small>
+                </div>`
+                : '';
             return `<article class="servidor-atual ${estado}" id="servidor-saude-${servidor.id}" data-servidor-id="${servidor.id}" role="button" tabindex="0" aria-label="Abrir monitoramento, desempenho e rede de ${escapar(servidor.nome)}">
                 <div class="servidor-identidade">
                     <div><span class="servidor-plataforma">${escapar(dados.empresa?.nome || '')}</span><strong>${escapar(servidor.nome)}</strong></div>
                 </div>
-                <div class="componentes-atuais">${componentes}</div>
-                <span class="resumo-servidor">Último valor disponível no Gold · ${servidor.ultimaMedicao || servidor.ultimaAmostra ? `coleta ${escapar(dataHora(servidor.ultimaMedicao || servidor.ultimaAmostra))}` : 'aguardando primeira medição'}</span>
+                <div class="componentes-atuais">${componentes}${indicadorPerda}</div>
             </article>`;
         }).join('') || `<p class="sem-dados">${dados.servidores.length ? 'Nenhum servidor encontrado com os filtros selecionados.' : 'Nenhum servidor cadastrado nesta empresa.'}</p>`;
     }
@@ -462,7 +492,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <article class="grafico-rede-servidor">
                 <header class="titulo-grafico">
                     <div><span class="servidor-plataforma">${empresa}</span><h4>${escapar(servidor.nome)}</h4><p>${maiorPerda === null ? 'Sem medições recentes' : `Maior perda observada: ${numeroPt(maiorPerda)}%`}</p></div>
-                    <span class="tag">${servidorSelecionadoId !== null ? 'Servidor selecionado' : indice === 0 ? 'Maior perda recente' : 'Últimos 30 min'}</span>
+                    <span class="tag">${maiorPerda === null ? 'Sem dados recentes' : indice === 0 ? 'Maior perda recente' : 'Últimos 30 min'}</span>
                 </header>
                 <div class="grafico-container grafico-rede-container"><canvas id="graficoRede-${servidor.id}" class="grafico" role="img" aria-label="Perda de pacotes observada no servidor ${escapar(servidor.nome)}"></canvas></div>
                 <p id="redeVazio-${servidor.id}" class="grafico-vazio" hidden></p>
