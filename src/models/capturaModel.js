@@ -1,6 +1,6 @@
 const database = require("../database/config");
 
-const COMPONENTES = { CPU: "CPU", RAM: "RAM", DISCO: "Armazenamento", REDE: "REDE" };
+const COMPONENTES = { CPU: "CPU", RAM: "RAM", DISCO: "Armazenamento", REDE: "Rede" };
 const METRICAS = {
     USO_CPU: ["CPU", "%"], CARGA_CPU_1M: ["CPU", "load"],
     CARGA_CPU_5M: ["CPU", "load"], CARGA_CPU_15M: ["CPU", "load"],
