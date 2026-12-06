@@ -419,7 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 ? `<div class="indicador-componente ${perdaPacotes.estado}">
                     <div class="componente-cabecalho"><span>Perda de pacotes</span></div>
                     <strong>${numeroPt(perdaPacotes.valor)}%</strong>
-                    <small>${perdaPacotes.limiteConfigurado ? `Limite ${numeroPt(perdaPacotes.limite)}%` : `Referência ${numeroPt(perdaPacotes.limite)}%`}</small>
+                    <small>Limite ${numeroPt(perdaPacotes.limite)}%</small>
                 </div>`
                 : '';
             return `<article class="servidor-atual ${estado}" id="servidor-saude-${servidor.id}" data-servidor-id="${servidor.id}" role="button" tabindex="0" aria-label="Abrir monitoramento, desempenho e rede de ${escapar(servidor.nome)}">
