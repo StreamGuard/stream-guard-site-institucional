@@ -1,7 +1,6 @@
 (function () {
     "use strict";
 
-
     const PERFIS = ["usuario", "gerente", "admin", "root"];
 
     const NOMES_PERFIL = {
@@ -80,21 +79,38 @@
         return null;
     }
 
-    const semLoginReal = !perfilDoBanco(guardar("PERMISSAO", ""));
-
-    function resolverPerfil() {
-        const url = new URLSearchParams(location.search).get("perfil");
-        if (PERFIS.includes(url)) {
-            try { sessionStorage.setItem("PERFIL_DEMO", url); } catch (e) { /* ignora */ }
-        }
-
-        const demo = guardar("PERFIL_DEMO", "");
-        if (semLoginReal && PERFIS.includes(demo)) return demo;
-
-        return perfilDoBanco(guardar("PERMISSAO", "")) || "usuario";
+    function usuarioStreamGuard() {
+        const email = guardar("EMAIL_USUARIO", "").trim().toLowerCase();
+        return email.endsWith("@streamguard.com");
     }
 
-    const perfil = resolverPerfil();
+    const idUsuario = guardar("ID_USUARIO", "").trim();
+    const perfilAutenticado = perfilDoBanco(guardar("PERMISSAO", ""));
+    const idEmpresa = Number(guardar("ID_EMPRESA", ""));
+
+    const numeroUsuario = Number(idUsuario);
+
+    if (!Number.isSafeInteger(numeroUsuario) || numeroUsuario <= 0 || !perfilAutenticado ||
+        (perfilAutenticado !== "root" && (!Number.isSafeInteger(idEmpresa) || idEmpresa <= 0))) {
+        try { sessionStorage.removeItem("PERFIL_DEMO"); } catch (erro) { /* ignora */ }
+        location.replace("../login/login.html");
+        return;
+    }
+
+    let perfil = perfilAutenticado;
+    const perfilSolicitado = new URLSearchParams(location.search).get("perfil");
+
+    if (usuarioStreamGuard()) {
+        if (PERFIS.includes(perfilSolicitado)) {
+            perfil = perfilSolicitado;
+            try { sessionStorage.setItem("PERFIL_DEMO", perfil); } catch (erro) { /* ignora */ }
+        } else {
+            const perfilSalvo = guardar("PERFIL_DEMO", "");
+            if (PERFIS.includes(perfilSalvo)) perfil = perfilSalvo;
+        }
+    } else {
+        try { sessionStorage.removeItem("PERFIL_DEMO"); } catch (erro) { /* ignora */ }
+    }
 
     function pode(acao) {
         return (REGRAS[acao] || []).includes(perfil);
@@ -281,16 +297,16 @@
     }
 
     function desenharTopo(alvo) {
-        const demo = semLoginReal
+        const seletorPerfil = usuarioStreamGuard()
             ? `<label class="demo-perfil">Ver como
-           <select id="demoPerfil" aria-label="Ver a tela como outro perfil">
-             ${PERFIS.map((p) => `<option value="${p}" ${p === perfil ? "selected" : ""}>${NOMES_PERFIL[p]}</option>`).join("")}
-           </select>
-         </label>`
+                 <select id="demoPerfil" aria-label="Ver a tela como outro perfil">
+                   ${PERFIS.map((p) => `<option value="${p}" ${p === perfil ? "selected" : ""}>${NOMES_PERFIL[p]}</option>`).join("")}
+                 </select>
+               </label>`
             : "";
 
         alvo.innerHTML = `
-      ${demo}
+      ${seletorPerfil}
       <span class="selo-online"><i class="bolinha verde"></i> Sistemas online</span>
       `;
 
@@ -299,7 +315,6 @@
             seletor.addEventListener("change", () => {
                 try { sessionStorage.setItem("PERFIL_DEMO", seletor.value); } catch (e) { /* ignora */ }
 
-                // volta pro dashboard certo se o perfil novo não pode ver a tela atual
                 const url = new URL(location.href);
                 url.searchParams.delete("perfil");
                 location.href = url.toString();
