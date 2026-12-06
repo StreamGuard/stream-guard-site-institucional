@@ -859,6 +859,48 @@
     padding-bottom: 1rem;
 }
 
+.acoes-lote-alertas {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    padding: 0.9rem 1rem;
+    background: var(--painel);
+    border: 1px solid var(--borda);
+    border-radius: 0.5rem;
+}
+
+.acoes-lote-alertas[hidden] {
+    display: none;
+}
+
+.acoes-lote-alertas span,
+.alerta-lote-detalhe {
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+}
+
+.alerta-lote-cabecalho {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.alerta-lote-selecao {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--texto-suave);
+    font-size: 0.8rem;
+    cursor: pointer;
+}
+
+.alerta-lote-selecao input {
+    accent-color: var(--verde);
+}
+
 .alerta-metrica {
     padding: 1.25rem;
     background: var(--painel);

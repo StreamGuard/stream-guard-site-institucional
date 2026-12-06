@@ -141,8 +141,8 @@
                     role="tabpanel" aria-labelledby="aba-alertas" hidden>
                     <div class="alertas-intro">
                         <h2>Limites de operação</h2>
-                        <p>Escolha o servidor e defina quais métricas devem gerar alertas. Cada limite vale somente
-                            para a métrica e o servidor indicados.</p>
+                        <p>Escolha um servidor para configurar individualmente ou selecione todos para aplicar os mesmos
+                            limites às métricas marcadas em todos os servidores da empresa.</p>
                         <p>Valores abaixo do mínimo ou acima do máximo geram alerta crítico. A faixa de atenção
                             começa em 90% do máximo. Deixe os dois campos vazios para não gerar alertas da métrica.</p>
                         <p>A frequência e a ativação da coleta continuam na aba Métricas.</p>
@@ -159,6 +159,12 @@
                         </label>
                     </div>
                     <p id="estado-alertas" class="alertas-estado" role="status" aria-live="polite">Carregando métricas…</p>
+                    <div id="acoes-lote-alertas" class="acoes-lote-alertas" hidden>
+                        <span id="resumo-lote-alertas"></span>
+                        <button id="salvar-lote-alertas" type="button" class="btn-sg btn-primary" data-perm="configurar">
+                            Aplicar limites selecionados a todos os servidores
+                        </button>
+                    </div>
                     <div id="lista-alertas" class="lista-alertas"></div>
                 </div>
 
